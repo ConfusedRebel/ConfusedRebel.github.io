@@ -9,6 +9,10 @@ const fallbackIcons = {
   Virtualization: Layers,
   Virtualización: Layers,
   NAS: HardDrive,
+  OpenZFS: HardDrive,
+  ServiceNow: Server,
+  'Network Switches': Network,
+  'Switches de red': Network,
 } as const;
 export function Technology({ name }: { name: string }) {
   const path = techIcons[name];

@@ -1,46 +1,83 @@
-import { profile, projects, skills, experience, education, sections } from './data.ts';
+import { profile, projects, skills, experience, education, sections, type ProjectArchitecture, type ProjectId } from './data.ts';
 export type Language = 'en' | 'es';
-export function resolveLanguage(value: string | null): Language { return value === 'es' ? 'es' : 'en'; }
-const en = {
-  profile, projects, skills, experience, education, sections,
-  ui: {
-    skip: 'Skip to content', back: 'CR — Back to introduction', navigation: 'Section navigation', language: 'Website language',
-    dark: 'Dark mode', light: 'Light mode', switchDark: 'Switch to dark mode', switchLight: 'Switch to light mode',
-    eyebrow: 'SOFTWARE · INFRASTRUCTURE · CYBERSECURITY', greeting: 'Hi, I’m Francisco', based: 'Based in', explore: 'Explore My Projects', contact: 'Get in Touch',
-    about: 'About', work: 'Projects', workDescription: 'A selection of verified projects spanning software development, APIs, automated testing, and system architecture.',
-    skills: 'Skills', skillsDescription: 'Technologies, operating systems, and infrastructure tools applied across academic engineering, systems practice, and plant IT work.',
-    journey: 'Experience', journeyDescription: 'Plant IT and server rack operations combined with software engineering coursework and hands-on technical development.', current: 'CURRENT',
-    contactTitle: 'Let’s Build Something', contactTogether: 'Together.', contactDescription: "I'm interested in opportunities in software development, infrastructure, and cybersecurity where I can contribute, learn, and build reliable systems.", invite: 'Feel free to reach out.',
-    resume: 'Résumé', choose: 'PDF · Choose your language', built: 'Built with React & TypeScript.',
-    close: 'Close', closeProject: 'Close project details', videoPlaceholder: 'Space reserved for the project video', details: 'View details', less: 'Hide details', code: 'View Code', demo: 'Live Demo', architectureTitle: 'How the pieces connect',
-    downloadEn: 'Download résumé in English (PDF)', downloadEs: 'Download résumé in Spanish (PDF)',
-  },
-  summaries: [
-    'An interactive application for learning numerical methods with modular architecture and automated testing. Features safe SymPy expression parsing without eval() and GitHub Actions CI.',
-    'An applied statistics tool for estimation, confidence intervals, and hypothesis testing. Pairs a Textual terminal interface with a bounded local HTTP JSON API backed by unittest suites.',
-    'A TypeScript and React Native mobile app for organizing padel and tennis tournaments. Manages players, teams, and matches directly through Supabase.',
-    'A university backend project implementing a Spring Boot REST API and MySQL database schema. Includes JPA persistence, a PlantUML diagram, and a Postman test collection.',
-  ],
+export function resolveLanguage(value: string | null, browserLanguage?: string | null): Language {
+  if (value === 'es' || value === 'en') return value;
+  if (value === null && browserLanguage?.toLowerCase().startsWith('es')) return 'es';
+  return 'en';
+}
+
+type SpanishProjectOverride = {
+  title: string;
+  year?: string;
+  category: string;
+  description: string;
+  detail: string;
+  highlights: string[];
+  mediaAlt?: string;
+  architecture?: ProjectArchitecture;
 };
-const es: typeof en = {
-  profile: { ...profile,
-    title: 'Estudiante de Ingeniería Informática · Desarrollo, Infraestructura y Ciberseguridad',
-    introduction: 'Desarrollo software práctico y administro sistemas confiables, combinando ingeniería informática con experiencia en infraestructura y fundamentos de ciberseguridad.',
-    about: [
-      'Soy estudiante de Ingeniería Informática en la Universidad Argentina de la Empresa (UADE) (ene 2022 – dic 2027 estimado), con 36 de 49 materias aprobadas (74%).',
-      'Mi experiencia combina el soporte IT e infraestructura en planta en IFF —incluyendo mantenimiento de racks de servidores, configuración de sistemas operativos empresariales y diagnóstico técnico— con proyectos de APIs backend, aplicaciones móviles y cálculo numérico.',
-      'Me interesa entender cómo interactúan en la práctica el software, los sistemas operativos y las redes, desde entornos Linux y BSD con contenedores y virtualización hasta código de aplicación bien estructurado.',
-      'En cada proyecto y tarea operativa priorizo la claridad, la confiabilidad y sólidos fundamentos de seguridad para construir sistemas mantenibles y verificables.',
+
+const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
+  homelab: {
+    title: 'Homelab Multinodo Self-Hosted',
+    year: '2026 — En curso',
+    category: 'INFRAESTRUCTURA Y SISTEMAS',
+    description: 'Infraestructura personal self-hosted con ~20 servicios en contenedores sobre un servidor Debian 13 headless, diseñada para privacidad, confiabilidad y expansión multinodo.',
+    detail: 'Ejecuta stacks de Docker Compose con volúmenes persistentes para Forgejo, Vaultwarden, Nextcloud, Immich (PostgreSQL con extensiones vectoriales y Valkey/Redis), Homepage y Uptime Kuma, detrás de DNS recursivo Pi-hole + Unbound, HTTPS/TLS local con Caddy y acceso VPN por WireGuard/Tailscale sin puertos públicos expuestos. En expansión activa con un nodo NAS dedicado FreeBSD 15.1 con OpenZFS (compresión LZ4, snapshots, NFSv4/SMB) y un nodo dedicado planificado para red y monitoreo.',
+    highlights: [
+      'Servidor individual Debian 13 headless con ~20 servicios Docker Compose',
+      'DNS recursivo Pi-hole + Unbound y HTTPS/TLS interno con Caddy',
+      'Acceso remoto sin puertos expuestos vía WireGuard y Tailscale (CGNAT)',
+      'En expansión a NAS FreeBSD 15.1 con OpenZFS (NFSv4/SMB) y backups',
     ],
-    strengths: ['Pensamiento analítico', 'Resolución de problemas', 'Adaptabilidad', 'Colaboración'],
-    languages: [{ name: 'Español', level: 'Nativo' }, { name: 'Inglés', level: 'Avanzado' }],
+    architecture: {
+      nodes: [
+        { layer: 'Acceso y borde', title: 'WireGuard, Tailscale y Caddy', detail: 'VPN sin puertos expuestos, DNS Pi-hole/Unbound y TLS local' },
+        { layer: 'Nodo de apps (Activo)', title: 'Debian 13 · Docker Compose', detail: '~20 contenedores: Immich, Forgejo, Vaultwarden, Nextcloud, Uptime Kuma' },
+        { layer: 'Nodo de almacenamiento (En expansión)', title: 'FreeBSD 15.1 · OpenZFS', detail: 'Pool NAS ZFS dedicado (LZ4, snapshots) vía NFSv4 y SMB' },
+      ],
+      connections: ['VPN cifrada y enrutamiento HTTPS', 'Montajes NFSv4 y backups nocturnos'],
+      note: 'El Nodo 2 (Debian 13) ejecuta todos los servicios activos en contenedores; el Nodo 1 (NAS FreeBSD 15.1 con OpenZFS) y un Nodo 3 planificado (DNS/VPN/monitoreo dedicado) completan la arquitectura de 3 nodos.',
+    },
   },
-  projects: projects.map((p, i) => ({ ...p,
-    media: p.media ? { ...p.media, alt: [
-      'Ejemplo de Newton–Raphson: datos, raíz calculada y tangentes sucesivas',
-      'App Statistics recalcula un intervalo de confianza en su interfaz de terminal',
-    ][i] } : undefined,
-    architecture: p.architecture ? (i === 2 ? {
+  'numerical-modeling-simulation-lab': {
+    title: 'Laboratorio de Modelado y Simulación',
+    category: 'CÁLCULO NUMÉRICO',
+    description: 'Aplicación educativa individual para explorar métodos numéricos: búsqueda de raíces, interpolación, derivación e integración.',
+    detail: 'Enfocada en la precisión de cálculo y en una interfaz clara y usable en escenarios reales, construida con arquitectura modular, análisis seguro de expresiones con SymPy sin eval(), gráficos interactivos en Plotly, 11 módulos pytest y CI con GitHub Actions.',
+    highlights: [
+      'Proyecto individual enfocado en precisión numérica y usabilidad',
+      'Arquitectura modular y análisis seguro con SymPy sin eval()',
+      '11 módulos pytest y CI en GitHub Actions',
+      'Visualizaciones interactivas con Plotly',
+    ],
+    mediaAlt: 'Ejemplo de Newton–Raphson: datos, raíz calculada y tangentes sucesivas',
+  },
+  'app-statistics': {
+    title: 'App Statistics',
+    category: 'ANÁLISIS ESTADÍSTICO',
+    description: 'Aplicación individual de estadística aplicada para estimación, intervalos de confianza, cálculo del tamaño de muestra y pruebas de hipótesis.',
+    detail: 'Diseñada para trasladar conceptos estadísticos clave a flujos de uso práctico, combinando una interfaz de terminal Textual con una API HTTP JSON local en Python acotada en 127.0.0.1 y pruebas unittest de API y TUI asíncrona.',
+    highlights: [
+      'Proyecto individual orientado a flujos estadísticos prácticos',
+      'Interfaz de terminal Textual',
+      'API HTTP JSON local acotada (127.0.0.1)',
+      'Pruebas unittest de API y TUI asíncrona',
+    ],
+    mediaAlt: 'App Statistics recalcula un intervalo de confianza en su interfaz de terminal',
+  },
+  'app-claw': {
+    title: 'App Claw',
+    category: 'DESARROLLO MÓVIL',
+    description: 'Aplicación móvil individual en TypeScript y React Native para organizar torneos de pádel y tenis.',
+    detail: 'Desarrollada con foco en la personalización para usuarios, junto con flujos de autenticación, formularios validados, gestión de jugadores y equipos y seguimiento de partidos directamente contra Supabase.',
+    highlights: [
+      'App individual en TypeScript y React Native',
+      'Personalización para usuarios y gestión de torneos',
+      'Autenticación y validación de formularios',
+      'Integración directa con Supabase y PostgreSQL',
+    ],
+    architecture: {
       nodes: [
         { layer: 'Frontend', title: 'Expo / React Native', detail: 'Pantallas y proveedores de torneos' },
         { layer: 'Servicio backend', title: 'Supabase', detail: 'Autenticación y API de tablas' },
@@ -48,7 +85,20 @@ const es: typeof en = {
       ],
       connections: ['Solicitudes del cliente Supabase', 'Lecturas y escrituras'],
       note: 'La aplicación móvil llama directamente a Supabase; el código enlazado no incluye un servidor de aplicación separado.',
-    } : {
+    },
+  },
+  cultureclub: {
+    title: 'CultureClub',
+    category: 'PROYECTO UNIVERSITARIO',
+    description: 'Proyecto universitario grupal de backend que implementa una API REST en capas y un esquema relacional.',
+    detail: 'Mi primer proyecto de ingeniería backend, desarrollado en equipo con Java 17 y Spring Boot sobre el esquema cclub de MySQL, acompañado por un diagrama de clases PlantUML y colección de pruebas en Postman.',
+    highlights: [
+      'Proyecto universitario grupal (primer backend API)',
+      'API REST en capas con Spring Boot',
+      'Esquema relacional MySQL (JPA)',
+      'Colección Postman y diagrama PlantUML',
+    ],
+    architecture: {
       nodes: [
         { layer: 'Cliente', title: 'Frontend', detail: 'Código no incluido en el repositorio enlazado' },
         { layer: 'Backend', title: 'API REST de Spring Boot', detail: 'Controladores → servicios → JPA' },
@@ -56,64 +106,111 @@ const es: typeof en = {
       ],
       connections: ['Solicitudes y respuestas HTTP', 'Consultas JPA'],
       note: 'El repositorio enlazado verifica la API backend y el esquema de base de datos MySQL; el código del frontend no está incluido.',
-    }) : undefined,
-    title: ['Laboratorio de Modelado y Simulación', 'App Statistics', 'App Claw', 'CultureClub'][i],
-    category: ['CÁLCULO NUMÉRICO', 'ANÁLISIS ESTADÍSTICO', 'DESARROLLO MÓVIL', 'PROYECTO UNIVERSITARIO'][i],
-    description: [
-      'Aplicación educativa para explorar métodos numéricos: búsqueda de raíces, interpolación, derivación e integración.',
-      'Aplicación de estadística aplicada para estimación, intervalos de confianza, cálculo del tamaño de muestra y pruebas de hipótesis.',
-      'Aplicación móvil en TypeScript y React Native para organizar torneos de pádel y tenis.',
-      'Proyecto universitario de backend que implementa una API REST en capas y un esquema relacional.',
-    ][i],
-    detail: [
-      'Construida con arquitectura modular entre núcleo y métodos, análisis seguro de expresiones con SymPy sin eval(), gráficos interactivos en Plotly, 11 módulos pytest y CI con GitHub Actions.',
-      'Combina una interfaz de terminal Textual con una API HTTP JSON local en Python acotada en 127.0.0.1, respaldada por pruebas unittest de API y TUI asíncrona.',
-      'Permite gestionar flujos de autenticación, formularios validados, jugadores, equipos y seguimiento de partidos directamente contra Supabase.',
-      'Desarrollado con Java 17 y Spring Boot sobre el esquema cclub de MySQL, acompañado por un diagrama de clases PlantUML y colección de pruebas en Postman.',
-    ][i],
-    highlights: [
-      ['Arquitectura modular de software', 'Análisis seguro con SymPy sin eval()', '11 módulos pytest y CI en GitHub Actions', 'Visualizaciones interactivas con Plotly'],
-      ['Dominio estadístico compartido', 'Interfaz de terminal Textual', 'API HTTP JSON local acotada (127.0.0.1)', 'Pruebas unittest de API y TUI asíncrona'],
-      ['App en TypeScript y React Native', 'Autenticación y validación de formularios', 'Gestión de torneos y partidos', 'Integración directa con Supabase'],
-      ['API REST en capas con Spring Boot', 'Esquema relacional MySQL (JPA)', 'Colección Postman y diagrama PlantUML'],
-    ][i],
-  })),
+    },
+  },
+};
+
+const enSummariesById: Record<ProjectId, string> = {
+  homelab: 'A solo Debian 13 and FreeBSD homelab running ~20 Docker Compose services with local recursive DNS and Caddy internal TLS. Features WireGuard/Tailscale VPN access with zero exposed ports and an expanding OpenZFS NAS node.',
+  'numerical-modeling-simulation-lab': 'A solo interactive application for numerical methods built for calculation accuracy and practical usability. Features modular architecture, safe SymPy expression parsing without eval(), and GitHub Actions CI.',
+  'app-statistics': 'A solo applied statistics tool translating core estimation, confidence interval, and hypothesis-testing workflows into everyday use. Pairs a Textual terminal interface with a bounded local HTTP JSON API backed by unittest suites.',
+  'app-claw': 'A solo TypeScript and React Native mobile app for organizing padel and tennis tournaments with user personalization. Manages players, teams, and matches directly through Supabase.',
+  cultureclub: 'A team university backend project implementing a Spring Boot REST API and MySQL database schema. Includes JPA persistence, a PlantUML diagram, and a Postman test collection.',
+};
+
+const esSummariesById: Record<ProjectId, string> = {
+  homelab: 'Homelab individual con Debian 13 y FreeBSD que ejecuta ~20 servicios en Docker Compose con DNS recursivo local y TLS interno con Caddy. Incluye VPN WireGuard/Tailscale sin puertos expuestos y un nodo NAS OpenZFS en expansión.',
+  'numerical-modeling-simulation-lab': 'Aplicación individual interactiva de métodos numéricos enfocada en precisión de cálculo y usabilidad real. Incluye arquitectura modular, análisis seguro con SymPy sin eval() y CI en GitHub Actions.',
+  'app-statistics': 'Herramienta individual de estadística aplicada que traduce estimación, intervalos de confianza y pruebas de hipótesis a flujos prácticos. Combina una interfaz de terminal Textual con una API HTTP JSON local acotada y probada con unittest.',
+  'app-claw': 'Aplicación móvil individual en TypeScript y React Native para organizar torneos de pádel y tenis con personalización para usuarios. Gestiona jugadores, equipos y partidos directamente con Supabase.',
+  cultureclub: 'Proyecto universitario grupal de backend que implementa una API REST en Spring Boot y un esquema relacional en MySQL. Incluye persistencia JPA, diagrama PlantUML y colección de pruebas en Postman.',
+};
+
+const en = {
+  profile, projects, skills, experience, education, sections,
+  ui: {
+    skip: 'Skip to content', back: 'CR — Back to introduction', primaryNavigation: 'Primary navigation', mobileNavigation: 'Mobile navigation', sectionNavigation: 'Section progress navigation', language: 'Website language',
+    dark: 'Dark mode', light: 'Light mode', switchDark: 'Switch to dark mode', switchLight: 'Switch to light mode',
+    eyebrow: 'BACKEND · INFRASTRUCTURE · SYSTEMS', greeting: 'Francisco Bottazzini', based: 'Based in', explore: 'Explore My Projects', contact: 'Get in Touch', contactHeading: 'Contact',
+    about: 'About', work: 'Projects', workDescription: 'A selection of projects spanning self-hosted infrastructure, backend APIs, automated testing, and system architecture.',
+    skills: 'Skills', skillsDescription: 'Technologies, operating systems, and infrastructure tools applied across self-hosted systems, academic engineering, and plant IT work.',
+    journey: 'Experience', journeyDescription: 'Plant IT, ServiceNow support, and server rack operations combined with software engineering coursework and hands-on backend development.', current: 'CURRENT',
+    contactTitle: 'Thank', contactTogether: 'you.', contactDescription: "I'm open to Infrastructure / Platform Engineering, Full-Stack, and Data Science roles where I can contribute, learn, and build reliable systems.", invite: 'Feel free to reach out.',
+    resume: 'Résumé', resumeEnLabel: 'Download Resume (EN)', resumeEsLabel: 'Descargar CV (ES)', built: 'Built with React & TypeScript.',
+    close: 'Close', closeProject: 'Close project details', details: 'View details', code: 'View Code', demo: 'Live Demo', architectureTitle: 'How the pieces connect',
+    downloadEn: 'Download résumé in English (PDF)', downloadEs: 'Download résumé in Spanish (PDF)',
+    copyEmail: 'Copy email', copied: 'Copied', emailCopiedAnnouncement: 'Email address copied to clipboard.', watchDemo: 'Video demo', architecturePreview: 'System architecture',
+    featured: 'Featured', openMenu: 'Open navigation menu', closeMenu: 'Close navigation menu',
+    profileSnapshot: 'At a glance', currentRoleLabel: 'Current role', educationLabel: 'Education',
+    strengthsTitle: 'Core strengths', languagesTitle: 'Languages',
+  },
+  summaries: projects.map(project => enSummariesById[project.id]),
+  summariesById: enSummariesById,
+};
+
+const es: typeof en = {
+  profile: { ...profile,
+    title: 'Estudiante de Ingeniería Informática · Desarrollo Backend e Infraestructura',
+    introduction: 'Desarrollo software backend práctico y administro infraestructura confiable, combinando ingeniería informática con sistemas Linux/BSD, Docker y operación IT empresarial. Abierto a roles de Ingeniería de Infraestructura / Plataformas, Full-Stack y Ciencia de Datos.',
+    about: [
+      'Soy estudiante de Ingeniería Informática, cursando mi último año.',
+      'Mi experiencia combina el soporte IT e infraestructura en planta con APIs backend, bases de datos en contenedores y herramientas de software.',
+      'Fuera del trabajo diseño y administro mi propio homelab con Linux y FreeBSD para experimentar con contenedores, redes y almacenamiento.',
+      'En cada proyecto y tarea operativa priorizo la claridad, la confiabilidad y sólidos fundamentos de redes y seguridad para construir sistemas mantenibles y verificables.',
+    ],
+    strengths: ['Pensamiento analítico', 'Resolución de problemas', 'Adaptabilidad', 'Colaboración'],
+    languages: [{ name: 'Español', level: 'Nativo' }, { name: 'Inglés', level: 'Fluido (Competencia profesional completa)' }],
+  },
+  projects: projects.map(project => {
+    const override = esProjectOverrides[project.id];
+    return {
+      ...project,
+      title: override.title,
+      year: override.year ?? project.year,
+      category: override.category,
+      description: override.description,
+      detail: override.detail,
+      highlights: override.highlights,
+      media: project.media ? { ...project.media, alt: override.mediaAlt ?? project.media.alt } : undefined,
+      architecture: override.architecture ?? project.architecture,
+    };
+  }),
   skills: skills.map((s, i) => ({ ...s,
     title: ['Lenguajes y frameworks', 'Bases de datos y datos', 'Sistemas, infraestructura y herramientas', 'Redes, seguridad e ingeniería'][i],
     items: i === 3
-      ? ['Fundamentos de redes', 'Fundamentos de seguridad informática', 'Ingeniería de software y UML', 'Estructuras de datos y algoritmos', 'Análisis de datos', 'Pruebas de software']
+      ? ['Arquitectura de sistemas', 'Fundamentos de redes', 'Fundamentos de seguridad informática', 'Ingeniería de software y UML', 'Estructuras de datos y algoritmos', 'Análisis de datos', 'Pruebas de software']
       : i === 2
-        ? s.items.map(item => (item === 'Virtualization' ? 'Virtualización' : item))
+        ? s.items.map(item => (item === 'Virtualization' ? 'Virtualización' : item === 'Network Switches' ? 'Switches de red' : item))
         : s.items,
   })),
   experience: { ...experience,
     role: 'Pasante de Soporte de Tecnología Digital — Equipo de Planta', dates: 'Marzo de 2026 — Actualidad',
     details: [
-      'Soporte técnico a usuarios de planta, diagnóstico de fallas de hardware y software y resolución de tickets.',
+      'Soporte técnico y diagnóstico de hardware y software para ~200 usuarios de planta, registrando y resolviendo incidentes mediante ServiceNow.',
       'Instalación, configuración y mantenimiento de sistemas operativos empresariales y puestos de trabajo en planta.',
-      'Gestión y mantenimiento de racks de servidores junto con el ciclo de vida y control de inventario de equipamiento IT.',
-      'Elaboración de reportes operativos y registros de seguimiento técnico mediante Excel.',
+      'Gestión y mantenimiento de racks de servidores y switches de red junto con el ciclo de vida y control de inventario de equipamiento IT.',
+      'Mantenimiento de reportes operativos, registros de activos y seguimiento técnico con Excel y OneDrive Lists.',
     ],
   },
-  education: { ...education, degree: 'Ingeniería Informática', dates: 'Ene 2022 — Dic 2027 (estimado)', status: '36/49 materias aprobadas (74%).', description: 'Formación en desarrollo de software, sistemas operativos, algoritmos, redes y fundamentos de seguridad informática.' },
+  education: { ...education, degree: 'Ingeniería Informática', dates: 'Ene 2022 — Dic 2027 (estimado)', status: '36/49 materias aprobadas (74%).', description: 'Formación en desarrollo de software, arquitectura de sistemas, sistemas operativos, algoritmos, redes y fundamentos de seguridad informática.' },
   sections: sections.map((s, i) => ({ ...s, label: ['Introducción', 'Sobre mí', 'Proyectos', 'Tecnologías', 'Experiencia', 'Contacto'][i] })),
   ui: {
-    skip: 'Saltar al contenido', back: 'CR — Volver al inicio', navigation: 'Navegación por secciones', language: 'Idioma del sitio',
+    skip: 'Saltar al contenido', back: 'CR — Volver al inicio', primaryNavigation: 'Navegación principal', mobileNavigation: 'Navegación móvil', sectionNavigation: 'Progreso por secciones', language: 'Idioma del sitio',
     dark: 'Modo oscuro', light: 'Modo claro', switchDark: 'Cambiar a modo oscuro', switchLight: 'Cambiar a modo claro',
-    eyebrow: 'SOFTWARE · INFRAESTRUCTURA · CIBERSEGURIDAD', greeting: 'Hola, soy Francisco', based: 'Desde', explore: 'Ver mis proyectos', contact: 'Contactame',
-    about: 'Sobre mí', work: 'Proyectos', workDescription: 'Una selección de proyectos verificados que abarcan desarrollo de software, APIs, pruebas automatizadas y arquitectura de sistemas.',
-    skills: 'Tecnologías', skillsDescription: 'Tecnologías, sistemas operativos y herramientas de infraestructura aplicadas en formación académica, práctica de sistemas y soporte IT en planta.',
-    journey: 'Experiencia', journeyDescription: 'Operación IT en planta y gestión de racks de servidores combinadas con formación en ingeniería informática y desarrollo práctico.', current: 'ACTUAL',
-    contactTitle: 'Construyamos algo', contactTogether: 'juntos.', contactDescription: 'Me interesan oportunidades en desarrollo de software, infraestructura y ciberseguridad donde pueda aportar, aprender y construir sistemas confiables.', invite: 'No dudes en escribirme.',
-    resume: 'Currículum', choose: 'PDF · Elegí el idioma', built: 'Desarrollado con React y TypeScript.',
-    close: 'Cerrar', closeProject: 'Cerrar detalles del proyecto', videoPlaceholder: 'Espacio reservado para el video del proyecto', details: 'Ver detalles', less: 'Ocultar detalles', code: 'Ver código', demo: 'Ver demo', architectureTitle: 'Cómo se conectan las partes',
+    eyebrow: 'BACKEND · INFRAESTRUCTURA · SISTEMAS', greeting: 'Francisco Bottazzini', based: 'Desde', explore: 'Ver mis proyectos', contact: 'Contactame', contactHeading: 'Contacto',
+    about: 'Sobre mí', work: 'Proyectos', workDescription: 'Una selección de proyectos que abarcan infraestructura self-hosted, APIs backend, pruebas automatizadas y arquitectura de sistemas.',
+    skills: 'Tecnologías', skillsDescription: 'Tecnologías, sistemas operativos y herramientas de infraestructura aplicadas en sistemas self-hosted, formación académica y soporte IT en planta.',
+    journey: 'Experiencia', journeyDescription: 'Operación IT en planta, soporte con ServiceNow y mantenimiento de racks combinados con formación en ingeniería informática y desarrollo backend.', current: 'ACTUAL',
+    contactTitle: 'Muchas', contactTogether: 'gracias.', contactDescription: 'Estoy abierto a oportunidades en Ingeniería de Infraestructura / Plataformas, desarrollo Full-Stack y Ciencia de Datos donde pueda aportar, aprender y construir sistemas confiables.', invite: 'No dudes en escribirme.',
+    resume: 'Currículum', resumeEnLabel: 'Download Resume (EN)', resumeEsLabel: 'Descargar CV (ES)', built: 'Desarrollado con React y TypeScript.',
+    close: 'Cerrar', closeProject: 'Cerrar detalles del proyecto', details: 'Ver detalles', code: 'Ver código', demo: 'Ver demo', architectureTitle: 'Cómo se conectan las partes',
     downloadEn: 'Descargar currículum en inglés (PDF)', downloadEs: 'Descargar currículum en español (PDF)',
+    copyEmail: 'Copiar correo', copied: 'Copiado', emailCopiedAnnouncement: 'Dirección de correo copiada al portapapeles.', watchDemo: 'Demo en video', architecturePreview: 'Arquitectura del sistema',
+    featured: 'Destacado', openMenu: 'Abrir menú de navegación', closeMenu: 'Cerrar menú de navegación',
+    profileSnapshot: 'En resumen', currentRoleLabel: 'Rol actual', educationLabel: 'Formación',
+    strengthsTitle: 'Fortalezas clave', languagesTitle: 'Idiomas',
   },
-  summaries: [
-    'Aplicación interactiva para aprender métodos numéricos con arquitectura modular y pruebas automatizadas. Incluye análisis seguro de expresiones con SymPy sin eval() y CI en GitHub Actions.',
-    'Herramienta de estadística aplicada para estimación, intervalos de confianza y pruebas de hipótesis. Combina una interfaz de terminal Textual con una API HTTP JSON local acotada y probada con unittest.',
-    'Aplicación móvil en TypeScript y React Native para organizar torneos de pádel y tenis. Gestiona jugadores, equipos y partidos directamente con Supabase.',
-    'Proyecto universitario de backend que implementa una API REST en Spring Boot y un esquema relacional en MySQL. Incluye persistencia JPA, diagrama PlantUML y colección de pruebas en Postman.',
-  ],
+  summaries: projects.map(project => esSummariesById[project.id]),
+  summariesById: esSummariesById,
 };
 export const translations = { en, es };

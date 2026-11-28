@@ -26,74 +26,76 @@ except (FileNotFoundError, subprocess.CalledProcessError):
 CONTENT = {
 'en': {
  'file': 'Francisco-Bottazzini-Resume-EN.pdf',
- 'title': 'Software Engineering Student · Development, Infrastructure & Cybersecurity',
+ 'title': 'Software Engineering Student · Backend Development & Infrastructure',
  'profile_title': 'PROFILE',
- 'profile': 'Software Engineering student at UADE (Jan 2022 – Dec 2027 expected; 36/49 courses completed, 74%). Combines plant IT and server rack support at IFF with software projects across backend APIs, mobile apps, and numerical tools, alongside hands-on Linux/BSD infrastructure and cybersecurity fundamentals.',
- 'projects_title': 'SELECTED PROJECTS',
- 'projects': [
-  ('Numerical Modeling & Simulation Lab', '2026', 'Python · Streamlit · NumPy · SymPy · Pandas · Plotly · Pytest', 'Educational numerical methods app (root finding, interpolation, differentiation, integration) with modular architecture, safe non-eval() SymPy parsing, interactive Plotly charts, and 11 pytest suites in CI.'),
-  ('App Statistics', '2026', 'Python · NumPy · SciPy · Textual · REST APIs', 'Applied statistics application for estimation, confidence intervals, sample-size calculations, and hypothesis testing, pairing a Textual TUI with a bounded local HTTP JSON API.'),
-  ('App Claw', '2025', 'TypeScript · React Native · Supabase', 'Mobile application for padel and tennis tournaments with authentication, validated forms, player and team management, and match tracking against Supabase.'),
-  ('CultureClub', '2024–2025', 'Java · Spring Boot · MySQL · REST APIs · Postman', 'University backend project implementing a layered Spring Boot REST API over a relational MySQL schema with JPA, PlantUML class diagram, and Postman test collection.'),
- ],
- 'skills_title': 'TECHNICAL SKILLS',
- 'skills': [
-  ('Languages & frameworks', 'Java, Spring Boot, Python, JavaScript, TypeScript, React, React Native'),
-  ('Databases & data', 'SQL, MySQL, MongoDB, Redis, NumPy, Pandas'),
-  ('Systems, infrastructure & tools', 'Linux, Windows, BSD, Docker, BSD Jails, Virtualization, NAS, Git, GitHub, Postman, REST APIs'),
-  ('Networking, security & engineering', 'Networking fundamentals, information security fundamentals, software engineering & UML, data structures & algorithms, software testing'),
- ],
+ 'profile': 'Software Engineering student at UADE (Jan 2022 – Dec 2027 expected; 36/49 courses completed, 74%). Combines plant IT and infrastructure support for ~200 users at IFF (ServiceNow, server racks, network switches) with backend APIs, containerized databases, and a self-hosted Debian/FreeBSD Docker homelab.',
  'experience_title': 'PROFESSIONAL EXPERIENCE',
  'role': 'Digital Technology Support Intern - Plant Team',
  'dates': 'March 2026 - Present',
  'experience': [
-  'Provide technical support to plant users, performing hardware and software diagnostics and resolving support tickets.',
+  'Provide technical support and hardware/software diagnostics for ~200 plant users, tracking and resolving incidents in ServiceNow.',
   'Install, configure, and maintain enterprise operating systems and plant workstations.',
-  'Manage and maintain server racks alongside IT equipment lifecycle and inventory tracking.',
-  'Compile operational reporting and technical tracking records using Excel.',
+  'Manage and maintain server racks and network switches alongside IT equipment lifecycle and inventory tracking.',
+  'Maintain operational reporting, asset records, and technical tracking using Excel and OneDrive Lists.',
+ ],
+ 'projects_title': 'SELECTED PROJECTS',
+ 'projects': [
+  ('Self-Hosted Multi-Node Homelab', '2026 – Ongoing', None, 'Debian · FreeBSD · Docker Compose · PostgreSQL · Caddy · Pi-hole · WireGuard · Tailscale · OpenZFS', 'Solo headless Debian 13 server running ~20 Docker services (Forgejo, Vaultwarden, Nextcloud, Immich w/ PostgreSQL & Valkey, Uptime Kuma) behind Pi-hole + Unbound DNS, Caddy TLS, and WireGuard/Tailscale VPN; expanding to FreeBSD 15.1 OpenZFS NAS.'),
+  ('Numerical Modeling & Simulation Lab', '2026', 'https://github.com/ConfusedRebel/laboratorio_modelado_simulacion', 'Python · Streamlit · NumPy · SymPy · Pandas · Plotly · Pytest', 'Solo numerical methods app focused on calculation accuracy and real-world usability, with modular architecture, safe non-eval() SymPy parsing, interactive Plotly charts, and 11 pytest suites in GitHub Actions CI.'),
+  ('App Statistics', '2026', 'https://github.com/ConfusedRebel/App-Statistics', 'Python · NumPy · SciPy · Textual · REST APIs', 'Solo applied statistics tool translating estimation, confidence intervals, and hypothesis testing into practical workflows, pairing a Textual TUI with a bounded local HTTP JSON API and unittest coverage.'),
+  ('App Claw', '2025', 'https://github.com/ConfusedRebel/torneos-app', 'TypeScript · React Native · Supabase', 'Solo mobile app for padel and tennis tournaments focused on user personalization, authentication, validated forms, and player/team/match management directly against Supabase.'),
+  ('CultureClub', '2024–2025', 'https://github.com/ConfusedRebel/CultureClub', 'Java · Spring Boot · MySQL · REST APIs · Postman', 'Team university backend project implementing a layered Spring Boot REST API over a relational MySQL schema with JPA, PlantUML class diagram, and Postman test collection.'),
+ ],
+ 'skills_title': 'TECHNICAL SKILLS',
+ 'skills': [
+  ('Languages & frameworks', 'Java, Spring Boot, Python, JavaScript, TypeScript, React, React Native'),
+  ('Databases & data', 'SQL, PostgreSQL, MySQL, MongoDB, Redis, NumPy, Pandas'),
+  ('Systems, infrastructure & tools', 'Linux, Debian, Windows, FreeBSD, BSD Jails, Docker, Virtualization, NAS, ServiceNow, Network Switches, Git, GitHub, Postman, REST APIs'),
+  ('Networking, security & engineering', 'System architecture, networking fundamentals, information security fundamentals, software engineering & UML, data structures & algorithms, software testing'),
  ],
  'education_title': 'EDUCATION', 'degree': 'Software Engineering', 'edu_dates': 'Jan 2022 - Dec 2027 (Expected)',
  'education': 'Universidad Argentina de la Empresa (UADE) · 36/49 courses completed (74%).',
- 'languages_title': 'LANGUAGES', 'languages': 'Spanish - Native   |   English - Advanced',
+ 'languages_title': 'LANGUAGES', 'languages': 'Spanish - Native   |   English - Fluent (Full Professional Proficiency)',
 },
 'es': {
  'file': 'Francisco-Bottazzini-CV-ES.pdf',
- 'title': 'Estudiante de Ingeniería Informática · Desarrollo, Infraestructura y Ciberseguridad',
+ 'title': 'Estudiante de Ingeniería Informática · Desarrollo Backend e Infraestructura',
  'profile_title': 'PERFIL',
- 'profile': 'Estudiante de Ingeniería Informática en UADE (ene 2022 – dic 2027 estimado; 36/49 materias aprobadas, 74%). Combina soporte IT y mantenimiento de racks de servidores en planta en IFF con proyectos de APIs backend, aplicaciones móviles y cálculo numérico, junto con infraestructura Linux/BSD y fundamentos de ciberseguridad.',
- 'projects_title': 'PROYECTOS DESTACADOS',
- 'projects': [
-  ('Laboratorio de Modelado y Simulación', '2026', 'Python · Streamlit · NumPy · SymPy · Pandas · Plotly · Pytest', 'Aplicación educativa de métodos numéricos (raíces, interpolación, derivación e integración) con arquitectura modular, análisis seguro con SymPy sin eval(), gráficos Plotly y 11 módulos pytest en CI.'),
-  ('App Statistics', '2026', 'Python · NumPy · SciPy · Textual · API REST', 'Aplicación de estadística aplicada para estimación, intervalos de confianza, tamaño de muestra y pruebas de hipótesis, con interfaz de terminal Textual y API HTTP JSON local acotada.'),
-  ('App Claw', '2025', 'TypeScript · React Native · Supabase', 'Aplicación móvil para torneos de pádel y tenis con autenticación, validación de formularios, gestión de jugadores y equipos y seguimiento de partidos con Supabase.'),
-  ('CultureClub', '2024–2025', 'Java · Spring Boot · MySQL · API REST · Postman', 'Proyecto universitario de backend que implementa una API REST en capas con Spring Boot sobre MySQL con JPA, diagrama de clases PlantUML y colección Postman.'),
- ],
- 'skills_title': 'HABILIDADES TÉCNICAS',
- 'skills': [
-  ('Lenguajes y frameworks', 'Java, Spring Boot, Python, JavaScript, TypeScript, React, React Native'),
-  ('Bases de datos y datos', 'SQL, MySQL, MongoDB, Redis, NumPy, Pandas'),
-  ('Sistemas, infraestructura y herramientas', 'Linux, Windows, BSD, Docker, BSD Jails, Virtualización, NAS, Git, GitHub, Postman, API REST'),
-  ('Redes, seguridad e ingeniería', 'Fundamentos de redes, fundamentos de seguridad informática, ingeniería de software y UML, estructuras de datos y algoritmos, pruebas de software'),
- ],
+ 'profile': 'Estudiante de Ingeniería Informática en UADE (ene 2022 – dic 2027 estimado; 36/49 materias aprobadas, 74%). Combina soporte IT e infraestructura para ~200 usuarios en planta en IFF (ServiceNow, racks de servidores, switches de red) con APIs backend, bases de datos en contenedores y un homelab self-hosted en Debian/FreeBSD con Docker.',
  'experience_title': 'EXPERIENCIA PROFESIONAL',
  'role': 'Pasante de Soporte de Tecnología Digital - Equipo de Planta',
  'dates': 'Marzo 2026 - Actualidad',
  'experience': [
-  'Soporte técnico a usuarios de planta, diagnóstico de fallas de hardware y software y resolución de tickets.',
+  'Soporte técnico y diagnóstico de hardware y software para ~200 usuarios de planta, gestionando incidentes en ServiceNow.',
   'Instalación, configuración y mantenimiento de sistemas operativos empresariales y puestos de trabajo en planta.',
-  'Gestión y mantenimiento de racks de servidores junto con el ciclo de vida y control de inventario de equipamiento IT.',
-  'Elaboración de reportes operativos y registros de seguimiento técnico mediante Excel.',
+  'Gestión y mantenimiento de racks de servidores y switches de red junto con ciclo de vida e inventario de equipamiento IT.',
+  'Mantenimiento de reportes operativos, registros de activos y seguimiento técnico con Excel y OneDrive Lists.',
+ ],
+ 'projects_title': 'PROYECTOS DESTACADOS',
+ 'projects': [
+  ('Homelab Multinodo Self-Hosted', '2026 – En curso', None, 'Debian · FreeBSD · Docker Compose · PostgreSQL · Caddy · Pi-hole · WireGuard · Tailscale · OpenZFS', 'Servidor individual Debian 13 headless con ~20 servicios Docker (Forgejo, Vaultwarden, Nextcloud, Immich con PostgreSQL y Valkey, Uptime Kuma), DNS Pi-hole + Unbound, TLS con Caddy y VPN WireGuard/Tailscale; en expansión a NAS FreeBSD 15.1 OpenZFS.'),
+  ('Laboratorio de Modelado y Simulación', '2026', 'https://github.com/ConfusedRebel/laboratorio_modelado_simulacion', 'Python · Streamlit · NumPy · SymPy · Pandas · Plotly · Pytest', 'Aplicación individual de métodos numéricos enfocada en precisión de cálculo y usabilidad real, con arquitectura modular, análisis seguro con SymPy sin eval(), gráficos Plotly y 11 módulos pytest en CI.'),
+  ('App Statistics', '2026', 'https://github.com/ConfusedRebel/App-Statistics', 'Python · NumPy · SciPy · Textual · API REST', 'Aplicación individual de estadística aplicada para estimación, intervalos de confianza y pruebas de hipótesis, combinando interfaz Textual y API HTTP JSON local acotada con pruebas unittest.'),
+  ('App Claw', '2025', 'https://github.com/ConfusedRebel/torneos-app', 'TypeScript · React Native · Supabase', 'Aplicación móvil individual para torneos de pádel y tenis enfocada en personalización de usuarios, autenticación, validación de formularios y gestión de partidos con Supabase.'),
+  ('CultureClub', '2024–2025', 'https://github.com/ConfusedRebel/CultureClub', 'Java · Spring Boot · MySQL · API REST · Postman', 'Proyecto universitario grupal de backend que implementa una API REST en capas con Spring Boot sobre MySQL con JPA, diagrama de clases PlantUML y colección Postman.'),
+ ],
+ 'skills_title': 'HABILIDADES TÉCNICAS',
+ 'skills': [
+  ('Lenguajes y frameworks', 'Java, Spring Boot, Python, JavaScript, TypeScript, React, React Native'),
+  ('Bases de datos y datos', 'SQL, PostgreSQL, MySQL, MongoDB, Redis, NumPy, Pandas'),
+  ('Sistemas, infraestructura y herramientas', 'Linux, Debian, Windows, FreeBSD, BSD Jails, Docker, Virtualización, NAS, ServiceNow, Switches de red, Git, GitHub, Postman, API REST'),
+  ('Redes, seguridad e ingeniería', 'Arquitectura de sistemas, fundamentos de redes, fundamentos de seguridad informática, ingeniería de software y UML, estructuras de datos y algoritmos, pruebas de software'),
  ],
  'education_title': 'EDUCACIÓN', 'degree': 'Ingeniería Informática', 'edu_dates': 'Ene 2022 - Dic 2027 (Estimado)',
  'education': 'Universidad Argentina de la Empresa (UADE) · 36/49 materias aprobadas (74%).',
- 'languages_title': 'IDIOMAS', 'languages': 'Español - Nativo   |   Inglés - Avanzado',
+ 'languages_title': 'IDIOMAS', 'languages': 'Español - Nativo   |   Inglés - Fluido (Competencia profesional completa)',
 }}
 
 INK = colors.HexColor('#253c34')
 MUTED = colors.HexColor('#526158')
 ACCENT = colors.HexColor('#35634e')
 WIDTH, HEIGHT = A4
-LEFT = 43
+LEFT = 42
 TEXT_WIDTH = WIDTH - LEFT * 2
 
 for lang, data in CONTENT.items():
@@ -104,8 +106,8 @@ for lang, data in CONTENT.items():
     c.setCreator('Francisco Bottazzini Portfolio')
     c.setFillColor(colors.white)
     c.rect(0, 0, WIDTH, HEIGHT, fill=1, stroke=0)
-    y = HEIGHT - 42
-    def text(value, size=9, font=BODY, color=INK, leading=13, after=5):
+    y = HEIGHT - 36
+    def text(value, size=8.6, font=BODY, color=INK, leading=11.8, after=4):
         global y
         style = ParagraphStyle('body', fontName=font, fontSize=size, leading=leading, textColor=color)
         p = Paragraph(value, style)
@@ -114,41 +116,37 @@ for lang, data in CONTENT.items():
         y -= height + after
     def heading(value):
         global y
-        y -= 8
-        text(value, 8, BOLD, ACCENT, 11, 6)
+        y -= 5
+        text(value, 7.8, BOLD, ACCENT, 10.5, 5)
         c.setStrokeColor(colors.HexColor('#d8dfd8'))
         c.setLineWidth(.5)
         c.line(LEFT, y+3, WIDTH-LEFT, y+3)
-        y -= 5
-    def entry(title, date):
-        global y
-        # Separate date line preserves readable titles and extraction order in both languages.
-        text(title, 9.4, BOLD, leading=13, after=1)
-        text(date, 8, color=MUTED, leading=11, after=4)
-    text('Francisco Bottazzini', 25, BOLD, leading=30, after=5)
-    text(data['title'], 10.2, color=ACCENT, leading=14, after=7)
-    text('Buenos Aires, Argentina · <link href="mailto:franbottazzini@hotmail.com">franbottazzini@hotmail.com</link> · <link href="https://github.com/ConfusedRebel">github.com/ConfusedRebel</link> · <link href="https://www.linkedin.com/in/franbottazzini">linkedin.com/in/franbottazzini</link>', 8.2, color=MUTED, leading=12, after=3)
+        y -= 4
+    text('Francisco Bottazzini', 22, BOLD, leading=26, after=3)
+    text(data['title'], 9.8, color=ACCENT, leading=13, after=5)
+    text('Buenos Aires, Argentina · <link href="mailto:franbottazzini@hotmail.com">franbottazzini@hotmail.com</link> · <link href="https://confusedrebel.github.io/">confusedrebel.github.io</link> · <link href="https://github.com/ConfusedRebel">github.com/ConfusedRebel</link> · <link href="https://www.linkedin.com/in/franbottazzini">linkedin.com/in/franbottazzini</link>', 7.6, color=MUTED, leading=10.8, after=2)
     heading(data['profile_title'])
-    text(data['profile'], 9, leading=13)
+    text(data['profile'], 8.5, leading=11.8, after=3)
+    heading(data['experience_title'])
+    text(data['role'], 9, BOLD, leading=12, after=1)
+    text('International Flavors & Fragrances (IFF) · ' + data['dates'], 7.8, color=MUTED, leading=10.5, after=3)
+    for bullet in data['experience']:
+        text('• ' + bullet, 8.2, leading=11.2, after=1.5)
     heading(data['projects_title'])
-    for title, year, stack, description in data['projects']:
-        text(f'{title} · {year}', 9.4, BOLD, leading=13, after=2)
-        text(stack, 7.8, color=ACCENT, leading=11, after=3)
-        text(description, 8.6, leading=12.2, after=8)
+    for title, year, url, stack, description in data['projects']:
+        title_markup = f'<link href="{url}">{title}</link>' if url else title
+        text(f'{title_markup} · {year}', 8.9, BOLD, leading=11.8, after=1)
+        text(stack, 7.5, color=ACCENT, leading=10, after=2)
+        text(description, 8.2, leading=11.2, after=5.5)
     heading(data['skills_title'])
     for label, value in data['skills']:
-        text(f'<font name="{BOLD}">{label}:</font> {value}', 8.6, leading=12.3, after=3)
-    heading(data['experience_title'])
-    text(data['role'], 9.3, BOLD, leading=13, after=2)
-    text('International Flavors & Fragrances (IFF) · ' + data['dates'], 8, color=MUTED, leading=11, after=5)
-    for bullet in data['experience']:
-        text('• ' + bullet, 8.5, leading=12, after=2)
+        text(f'<font name="{BOLD}">{label}:</font> {value}', 8.2, leading=11.2, after=2)
     heading(data['education_title'])
-    text(data['degree'] + ' · ' + data['edu_dates'], 9, BOLD, leading=13, after=3)
-    text(data['education'], 8.6, leading=12, after=2)
+    text(data['degree'] + ' · ' + data['edu_dates'], 8.8, BOLD, leading=11.8, after=2)
+    text(data['education'], 8.2, leading=11.2, after=1.5)
     heading(data['languages_title'])
-    text(data['languages'], 8.6, leading=12, after=0)
-    if y < 30:
+    text(data['languages'], 8.2, leading=11.2, after=0)
+    if y < 28:
         raise ValueError(f'{lang} content extends below the page margin: y={y}')
     c.save()
     print(f'{data["file"]}: one page, remaining bottom margin {y:.1f} pt')

@@ -17,9 +17,14 @@ test('Pages metadata uses the actual repository subpath', () => {
     const result = spawnSync(process.execPath, [join(dir, 'scripts', 'set-site-url.mjs')], { env: { ...process.env, SITE_URL: 'https://example.github.io/portfolio' }, encoding:'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const html = readFileSync(join(dir, 'dist', 'index.html'), 'utf8');
-    assert.match(html, /rel="canonical" href="https:\/\/example.github.io\/portfolio\/"/);
-    assert.match(html, /content="https:\/\/example.github.io\/portfolio\/og-image.png"/);
+    assert.match(html, /rel="canonical" href="https:\/\/example\.github\.io\/portfolio\/"/);
+    assert.match(html, /content="https:\/\/example\.github\.io\/portfolio\/og-image\.png"/);
+    assert.match(html, /name="twitter:image" content="https:\/\/example\.github\.io\/portfolio\/og-image\.png"/);
     assert.ok(!html.includes('deployment-metadata'));
+    const robots = readFileSync(join(dir, 'dist', 'robots.txt'), 'utf8');
+    assert.match(robots, /Sitemap: https:\/\/example\.github\.io\/portfolio\/sitemap\.xml/);
+    const sitemap = readFileSync(join(dir, 'dist', 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/example\.github\.io\/portfolio\/<\/loc>/);
   } finally { rmSync(dir, { recursive:true, force:true }); }
 });
 

@@ -14,6 +14,10 @@ const genericIcons = new Set([
   'Virtualization',
   'Virtualización',
   'NAS',
+  'OpenZFS',
+  'ServiceNow',
+  'Network Switches',
+  'Switches de red',
 ]);
 
 test('both languages cover the same interface and portfolio content', () => {
@@ -21,14 +25,24 @@ test('both languages cover the same interface and portfolio content', () => {
   assert.equal(resolveLanguage('es'), 'es');
   assert.equal(resolveLanguage(null), 'en');
   assert.equal(resolveLanguage('invalid'), 'en');
+  assert.equal(resolveLanguage(null, 'es-AR'), 'es');
+  assert.equal(resolveLanguage('en', 'es-AR'), 'en');
+  assert.equal(resolveLanguage(null, 'en-US'), 'en');
+  assert.deepEqual(
+    translations.en.projects.map(p => p.id),
+    translations.es.projects.map(p => p.id),
+  );
+  assert.equal(new Set(translations.en.projects.map(p => p.id)).size, translations.en.projects.length);
+  assert.equal(translations.en.education.completionPercent, 74);
+  assert.equal(translations.es.education.completionPercent, 74);
   assert.equal(translations.en.skills.length, 4);
   assert.equal(translations.es.skills.length, 4);
   for (let i = 0; i < 4; i++) {
     assert.equal(translations.en.skills[i].items.length, translations.es.skills[i].items.length);
   }
   for (const copy of Object.values(translations)) {
-    assert.equal(copy.projects.length, 4);
-    assert.equal(copy.summaries.length, 4);
+    assert.equal(copy.projects.length, 5);
+    assert.equal(copy.summaries.length, 5);
     assert.deepEqual(copy.sections.map(s => s.id), ['home', 'about', 'projects', 'skills', 'experience', 'contact']);
     assert.ok(Object.values(copy.ui).every(value => value.trim()));
     for (const summary of copy.summaries) assert.equal(summary.match(/[.!?](?:\s|$)/g)?.length, 2, summary);
@@ -43,15 +57,17 @@ test('every named technology has an icon or a deliberate generic symbol', () => 
   }
 });
 
-test('R1 positioning, IFF server rack, UADE progress, skills, and project accuracy hold in EN and ES', () => {
+test('positioning, IFF experience, UADE progress, skills, and project accuracy hold in EN and ES', () => {
   for (const [lang, copy] of Object.entries(translations)) {
+    assert.match(copy.profile.title, /backend/i, lang);
     assert.match(copy.profile.title, /infrastructure|infraestructura/i, lang);
-    assert.match(copy.profile.title, /cybersecurity|ciberseguridad/i, lang);
+    assert.match(copy.experience.details.join(' '), /~200/, lang);
+    assert.match(copy.experience.details.join(' '), /ServiceNow/, lang);
     assert.match(copy.experience.details.join(' '), /server rack|racks? de servidores/i, lang);
     assert.match(copy.experience.details.join(' '), /enterprise operating systems|sistemas operativos empresariales/i, lang);
     assert.match(copy.education.status, /36\/49.*74%/, lang);
     const allSkills = copy.skills.flatMap(group => group.items);
-    for (const required of ['TypeScript', 'Linux', 'Windows', 'BSD', 'Docker', 'BSD Jails', 'NAS']) {
+    for (const required of ['TypeScript', 'Linux', 'Debian', 'Windows', 'FreeBSD', 'Docker', 'BSD Jails', 'NAS', 'ServiceNow', 'PostgreSQL']) {
       assert.ok(allSkills.includes(required), `${lang} missing ${required}`);
     }
     assert.ok(allSkills.includes(lang === 'en' ? 'Virtualization' : 'Virtualización'), lang);
@@ -60,15 +76,16 @@ test('R1 positioning, IFF server rack, UADE progress, skills, and project accura
     assert.match(allSkills.join(' '), /UML/, lang);
 
     assert.ok(!copy.projects.some(p => /plataforma de eventos/i.test(p.title)), lang);
-    const cultureClub = copy.projects[3];
+    assert.match(copy.projects[0].title, /homelab/i, lang);
+    const cultureClub = copy.projects[4];
     assert.equal(cultureClub.title, 'CultureClub');
     assert.ok(!cultureClub.technologies.includes('JavaScript'), `${lang} CultureClub must not tag JavaScript`);
-    const cultureClubText = [cultureClub.description, cultureClub.detail, ...cultureClub.highlights, copy.summaries[3]].join(' ');
+    const cultureClubText = [cultureClub.description, cultureClub.detail, ...cultureClub.highlights, copy.summaries[4]].join(' ');
     assert.doesNotMatch(cultureClubText, /javascript/i, lang);
   }
 });
 
-test('R1 exclusions, contact identity, PDF resumes, quick wins, and R2 CR corner mark are preserved', () => {
+test('exclusions, contact identity, PDF resumes, quick wins, and CR corner mark are preserved', () => {
   assert.equal(translations.en.profile.linkedin, 'https://www.linkedin.com/in/franbottazzini');
   assert.equal(translations.en.profile.email, 'franbottazzini@hotmail.com');
 
@@ -76,6 +93,8 @@ test('R1 exclusions, contact identity, PDF resumes, quick wins, and R2 CR corner
   const filesToScan = [
     `${root}index.html`,
     ...readdirSync(`${root}src`).filter(f => /\.(ts|tsx|css)$/.test(f)).map(f => `${root}src/${f}`),
+    ...readdirSync(`${root}src/components`).filter(f => /\.(ts|tsx)$/.test(f)).map(f => `${root}src/components/${f}`),
+    ...readdirSync(`${root}src/hooks`).filter(f => /\.(ts|tsx)$/.test(f)).map(f => `${root}src/hooks/${f}`),
   ];
   for (const file of filesToScan) {
     const content = readFileSync(file, 'utf8');
@@ -88,16 +107,19 @@ test('R1 exclusions, contact identity, PDF resumes, quick wins, and R2 CR corner
   assert.ok(enPdf.subarray(0, 5).toString('ascii') === '%PDF-', 'EN resume is a valid PDF');
   assert.ok(esPdf.subarray(0, 5).toString('ascii') === '%PDF-', 'ES resume is a valid PDF');
   const resumeScript = readFileSync(`${root}scripts/build-resumes.py`, 'utf8');
-  assert.match(resumeScript, /Development, Infrastructure & Cybersecurity/);
-  assert.match(resumeScript, /Desarrollo, Infraestructura y Ciberseguridad/);
+  assert.match(resumeScript, /Backend Development & Infrastructure/);
+  assert.match(resumeScript, /Desarrollo Backend e Infraestructura/);
   assert.match(resumeScript, /BSD Jails/);
+  assert.match(resumeScript, /ServiceNow/);
   assert.match(resumeScript, /36\/49/);
 
   const appTsx = readFileSync(`${root}src/App.tsx`, 'utf8');
+  const siteHeaderTsx = readFileSync(`${root}src/components/SiteHeader.tsx`, 'utf8');
+  const projectCardTsx = readFileSync(`${root}src/components/ProjectCard.tsx`, 'utf8');
   const stylesCss = readFileSync(`${root}src/styles.css`, 'utf8');
-  assert.match(appTsx, /className="corner-mark"[^>]*href="#home"/);
-  assert.match(appTsx, /id="cr-stripes"/);
-  assert.match(appTsx, /className="project-close"/);
+  assert.match(siteHeaderTsx, /className="corner-mark"[\s\S]*?href="#home"/);
+  assert.match(siteHeaderTsx, /id="cr-stripes"/);
+  assert.match(projectCardTsx, /className="project-close"/);
   assert.match(appTsx, /activeResume\.path/);
   assert.match(stylesCss, /\.corner-mark\s*\{/);
 });
