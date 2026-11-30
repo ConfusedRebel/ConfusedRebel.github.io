@@ -1,21 +1,48 @@
-import { useEffect, useRef } from 'react';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Code2,
-  Database,
-  Layers,
-  Play,
-  Server,
-  Sparkles,
-  Terminal,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Project, ProjectArchitecture as Architecture, ProjectId } from '../data';
-import { externalLinks } from '../preferences';
+import { externalLinks, type ProjectTab } from '../preferences';
 import { useCopy } from './CopyContext';
+import { MaterialSymbol } from './MaterialSymbol';
 import { Technology } from './Technology';
+
+export type ProjectDomain = 'infrastructure' | 'data' | 'apps';
+export type ProjectCategoryTab = Exclude<ProjectTab, 'main' | 'all'>;
+
+export const projectDomainById: Record<ProjectId, ProjectDomain> = {
+  homelab: 'infrastructure',
+  windowcmd: 'infrastructure',
+  'arch-settings': 'infrastructure',
+  'numerical-modeling-simulation-lab': 'data',
+  'app-statistics': 'data',
+  'app-claw': 'apps',
+  cultureclub: 'apps',
+};
+
+export const projectTabById: Record<ProjectId, ProjectCategoryTab | undefined> = {
+  homelab: undefined,
+  windowcmd: 'system-tools',
+  'arch-settings': 'system-tools',
+  'numerical-modeling-simulation-lab': 'data',
+  'app-statistics': 'data',
+  'app-claw': 'fullstack',
+  cultureclub: 'fullstack',
+};
+
+const projectToneByDomain: Record<ProjectDomain, 'primary' | 'tertiary' | 'secondary'> = {
+  infrastructure: 'primary',
+  data: 'tertiary',
+  apps: 'secondary',
+};
+
+const projectIconById: Record<ProjectId, string> = {
+  homelab: 'dns',
+  windowcmd: 'bolt',
+  'arch-settings': 'tune',
+  'numerical-modeling-simulation-lab': 'auto_awesome',
+  'app-statistics': 'terminal',
+  'app-claw': 'smartphone',
+  cultureclub: 'database',
+};
 
 export function parseProjectHash(hash: string, validIds: readonly ProjectId[]): ProjectId | null {
   const match = hash.match(/^#project=([a-z0-9-]+)$/);
@@ -32,8 +59,8 @@ function ProjectLinks({ project }: { project: Project }) {
     <div className="project-links">
       {links.map(link => (
         <a className="code-button" key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
-          {link.label === 'View Code' ? ui.code : ui.demo}
-          <ArrowUpRight size={14} />
+          <span>{link.label === 'View Code' ? ui.code : ui.demo}</span>
+          <MaterialSymbol name="arrow_outward" size={15} />
         </a>
       ))}
     </div>
@@ -55,7 +82,7 @@ function ProjectArchitecture({ architecture }: { architecture: Architecture }) {
           ...(index < architecture.connections.length
             ? [
                 <div className="architecture-connection" key={`connection-${index}`}>
-                  <ArrowRight size={16} aria-hidden="true" />
+                  <MaterialSymbol name="arrow_forward" size={18} />
                   <span>{architecture.connections[index]}</span>
                 </div>,
               ]
@@ -80,8 +107,8 @@ function ProjectCardPreview({ project, featured }: { project: Project; featured:
           aria-hidden="true"
         />
         <span className="preview-badge">
-          <Play size={12} fill="currentColor" />
-          {ui.watchDemo}
+          <MaterialSymbol name="play_arrow" size={15} filled />
+          <span>{ui.watchDemo}</span>
         </span>
       </div>
     );
@@ -90,7 +117,7 @@ function ProjectCardPreview({ project, featured }: { project: Project; featured:
     return (
       <div className={`project-preview project-preview-arch${featured ? ' is-featured' : ''}`} aria-hidden="true">
         <div className="arch-mini-header">
-          <Layers size={13} />
+          <MaterialSymbol name="layers" size={16} />
           <span>{ui.architecturePreview}</span>
         </div>
         <div className="arch-mini-nodes">
@@ -102,7 +129,7 @@ function ProjectCardPreview({ project, featured }: { project: Project; featured:
                 {featured && <span className="arch-mini-detail">{node.detail}</span>}
               </div>
               {idx < project.architecture!.nodes.length - 1 && (
-                <ArrowRight size={14} className="arch-mini-arrow" />
+                <MaterialSymbol name="arrow_forward" size={16} className="arch-mini-arrow" />
               )}
             </div>
           ))}
@@ -115,13 +142,17 @@ function ProjectCardPreview({ project, featured }: { project: Project; featured:
 
 export function ProjectCard({
   project,
-  index,
+  featured,
+  compact = false,
+  index = 0,
   open,
   onOpen,
   onClose,
 }: {
   project: Project;
-  index: number;
+  featured: boolean;
+  compact?: boolean;
+  index?: number;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -129,8 +160,9 @@ export function ProjectCard({
   const { ui, summariesById } = useCopy();
   const dialog = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const Icon = [Server, Sparkles, Terminal, Code2, Database][index] ?? Server;
-  const featured = index === 0;
+  const iconName = projectIconById[project.id] ?? 'dns';
+  const tone = projectToneByDomain[projectDomainById[project.id]];
+  const cardStyle = { '--card-index': index } as CSSProperties;
 
   useEffect(() => {
     const element = dialog.current;
@@ -146,51 +178,79 @@ export function ProjectCard({
   }, [open]);
 
   return (
-    <article className={`project-card${featured ? ' is-featured' : ''}`}>
-      <div className="project-card-visual">
-        <ProjectCardPreview project={project} featured={featured} />
-      </div>
-
-      <div className="project-card-body">
-        <div className="project-card-meta">
-          <span className="project-icon">
-            <Icon size={16} strokeWidth={1.7} />
-          </span>
-          <span className="project-category">{project.category}</span>
-          {featured && <span className="project-featured-pill">{ui.featured}</span>}
-          <span className="project-year">{project.year}</span>
+    <article
+      className={`project-card${featured && !compact ? ' is-featured' : ''}${compact ? ' is-compact' : ''}`}
+      data-tone={tone}
+      style={cardStyle}
+    >
+      {compact ? (
+        <div className="project-card-body project-card-body-compact">
+          <div className="project-compact-header">
+            <h3>
+              <button
+                ref={triggerRef}
+                type="button"
+                className="project-card-trigger"
+                onClick={onOpen}
+                aria-haspopup="dialog"
+              >
+                {project.title}
+              </button>
+            </h3>
+            <span className="project-compact-arrow" aria-hidden="true">
+              <MaterialSymbol name="arrow_outward" size={18} />
+            </span>
+          </div>
+          <p className="project-description">{summariesById[project.id]}</p>
         </div>
+      ) : (
+        <>
+          <div className="project-card-visual">
+            <ProjectCardPreview project={project} featured={featured} />
+          </div>
 
-        <h3>
-          <button
-            ref={triggerRef}
-            type="button"
-            className="project-card-trigger"
-            onClick={onOpen}
-            aria-haspopup="dialog"
-          >
-            {project.title}
-          </button>
-        </h3>
+          <div className="project-card-body">
+            <div className="project-card-meta">
+              <span className="project-icon">
+                <MaterialSymbol name={iconName} size={18} filled />
+              </span>
+              <span className="project-category">{project.category}</span>
+              {featured && <span className="project-featured-pill">{ui.featured}</span>}
+              <span className="project-year">{project.year}</span>
+            </div>
 
-        <p className="project-description">{summariesById[project.id]}</p>
+            <h3>
+              <button
+                ref={triggerRef}
+                type="button"
+                className="project-card-trigger"
+                onClick={onOpen}
+                aria-haspopup="dialog"
+              >
+                {project.title}
+              </button>
+            </h3>
 
-        <ul className="technology-list">
-          {project.technologies.map(technology => (
-            <li key={technology}>
-              <Technology name={technology} />
-            </li>
-          ))}
-        </ul>
+            <p className="project-description">{summariesById[project.id]}</p>
 
-        <div className="project-card-footer">
-          <ProjectLinks project={project} />
-          <span className="project-more" aria-hidden="true">
-            {ui.details}
-            <ArrowRight size={14} />
-          </span>
-        </div>
-      </div>
+            <ul className="technology-list">
+              {project.technologies.map(technology => (
+                <li key={technology}>
+                  <Technology name={technology} />
+                </li>
+              ))}
+            </ul>
+
+            <div className="project-card-footer">
+              <ProjectLinks project={project} />
+              <span className="project-more" aria-hidden="true">
+                <span>{ui.details}</span>
+                <MaterialSymbol name="arrow_forward" size={16} />
+              </span>
+            </div>
+          </div>
+        </>
+      )}
 
       <dialog
         ref={dialog}
@@ -212,7 +272,7 @@ export function ProjectCard({
               onClick={() => dialog.current?.close()}
               aria-label={ui.closeProject}
             >
-              <X size={15} />
+              <MaterialSymbol name="close" size={18} />
               <span>{ui.close}</span>
             </button>
           </header>
@@ -253,7 +313,7 @@ export function ProjectCard({
               <ul className="project-highlights">
                 {project.highlights.map(item => (
                   <li key={item}>
-                    <Check size={15} />
+                    <MaterialSymbol name="check" size={17} />
                     <span>{item}</span>
                   </li>
                 ))}

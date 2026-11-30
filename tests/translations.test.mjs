@@ -18,6 +18,8 @@ const genericIcons = new Set([
   'ServiceNow',
   'Network Switches',
   'Switches de red',
+  'systemd',
+  'Tree-sitter',
 ]);
 
 test('both languages cover the same interface and portfolio content', () => {
@@ -41,8 +43,8 @@ test('both languages cover the same interface and portfolio content', () => {
     assert.equal(translations.en.skills[i].items.length, translations.es.skills[i].items.length);
   }
   for (const copy of Object.values(translations)) {
-    assert.equal(copy.projects.length, 5);
-    assert.equal(copy.summaries.length, 5);
+    assert.equal(copy.projects.length, 7);
+    assert.equal(copy.summaries.length, 7);
     assert.deepEqual(copy.sections.map(s => s.id), ['home', 'about', 'projects', 'skills', 'experience', 'contact']);
     assert.ok(Object.values(copy.ui).every(value => value.trim()));
     for (const summary of copy.summaries) assert.equal(summary.match(/[.!?](?:\s|$)/g)?.length, 2, summary);
@@ -77,10 +79,17 @@ test('positioning, IFF experience, UADE progress, skills, and project accuracy h
 
     assert.ok(!copy.projects.some(p => /plataforma de eventos/i.test(p.title)), lang);
     assert.match(copy.projects[0].title, /homelab/i, lang);
-    const cultureClub = copy.projects[4];
+    const windowcmd = copy.projects.find(p => p.id === 'windowcmd');
+    assert.equal(windowcmd?.title, 'windowcmd');
+    assert.equal(windowcmd?.code, 'https://github.com/ConfusedRebel/Ressist');
+    const archSettings = copy.projects.find(p => p.id === 'arch-settings');
+    assert.equal(archSettings?.title, 'Arch Settings');
+    assert.equal(archSettings?.code, 'https://github.com/ConfusedRebel/CustomArch');
+    const cultureClubIndex = copy.projects.findIndex(p => p.id === 'cultureclub');
+    const cultureClub = copy.projects[cultureClubIndex];
     assert.equal(cultureClub.title, 'CultureClub');
     assert.ok(!cultureClub.technologies.includes('JavaScript'), `${lang} CultureClub must not tag JavaScript`);
-    const cultureClubText = [cultureClub.description, cultureClub.detail, ...cultureClub.highlights, copy.summaries[4]].join(' ');
+    const cultureClubText = [cultureClub.description, cultureClub.detail, ...cultureClub.highlights, copy.summaries[cultureClubIndex]].join(' ');
     assert.doesNotMatch(cultureClubText, /javascript/i, lang);
   }
 });

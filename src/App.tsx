@@ -1,29 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  BriefcaseBusiness,
-  Check,
-  Code2,
-  Copy,
-  Database,
-  Download,
-  Github,
-  GraduationCap,
-  Linkedin,
-  MapPin,
-  Route,
-  Terminal,
-} from 'lucide-react';
+import { Github, Linkedin } from 'lucide-react';
 import { resumes, type ProjectId } from './data';
+import {
+  DEFAULT_VISIBLE_PROJECTS,
+  isCompactProjectTab,
+  selectProjectsForTab,
+  type ProjectTab,
+} from './preferences';
 import { translations, resolveLanguage, type Language } from './translations';
 import { useTheme } from './hooks/useTheme';
 import { useActiveSection } from './hooks/useActiveSection';
 import { CopyContext, useCopy } from './components/CopyContext';
 import { SiteHeader } from './components/SiteHeader';
 import { JourneyIndicator } from './components/JourneyIndicator';
-import { ProjectCard, parseProjectHash } from './components/ProjectCard';
+import { MaterialSymbol } from './components/MaterialSymbol';
+import { ProjectCard, parseProjectHash, projectTabById } from './components/ProjectCard';
 import { Technology } from './components/Technology';
 import {
   ChaltenLandscape,
@@ -79,17 +70,17 @@ function ResumeLinks() {
   return (
     <div id="resume" className="resume-downloads">
       <div className="resume-options">
-        {resumes.map(resume => (
+        {resumes.map((resume, idx) => (
           <a
             key={resume.lang}
-            className="resume-link"
+            className={`resume-link${idx === 0 ? ' is-primary' : ' is-tonal'}`}
             href={`${import.meta.env.BASE_URL}${resume.path}`}
             download
             hrefLang={resume.lang}
             lang={resume.lang}
             aria-label={resume.lang === 'en' ? ui.downloadEn : ui.downloadEs}
           >
-            <Download size={16} />
+            <MaterialSymbol name="download" size={18} />
             <span>{resume.lang === 'en' ? ui.resumeEnLabel : ui.resumeEsLabel}</span>
           </a>
         ))}
@@ -149,14 +140,33 @@ function Portfolio({
   const [openProjectId, setOpenProjectId] = useState<ProjectId | null>(() =>
     parseProjectHash(window.location.hash, projectIds),
   );
+  const [projectTab, setProjectTab] = useState<ProjectTab>(() => {
+    const initialId = parseProjectHash(window.location.hash, projectIds);
+    return initialId && projectIds.indexOf(initialId) >= DEFAULT_VISIBLE_PROJECTS ? 'all' : 'main';
+  });
 
-  const skillIcons = [Code2, Database, Terminal, Route];
+  const skillIcons = ['code', 'database', 'terminal', 'hub'];
   const activeResume = resumes.find(resume => resume.lang === language) ?? resumes[0];
   const educationProgress = `${education.completionPercent}%`;
 
+  const tabOptions: { id: ProjectTab; label: string }[] = [
+    { id: 'main', label: ui.filterMain },
+    { id: 'system-tools', label: ui.filterSystemTools },
+    { id: 'fullstack', label: ui.filterFullstack },
+    { id: 'data', label: ui.filterData },
+    { id: 'all', label: ui.filterAll },
+  ];
+
+  const compactProjects = isCompactProjectTab(projectTab);
+  const visibleProjects = selectProjectsForTab(projects, projectTab, projectTabById);
+
   useEffect(() => {
     const onHashChange = () => {
-      setOpenProjectId(parseProjectHash(window.location.hash, projectIds));
+      const nextId = parseProjectHash(window.location.hash, projectIds);
+      if (nextId) {
+        setProjectTab(projectIds.indexOf(nextId) >= DEFAULT_VISIBLE_PROJECTS ? 'all' : 'main');
+      }
+      setOpenProjectId(nextId);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -248,7 +258,7 @@ function Portfolio({
               <p className="hero-title">{profile.title}</p>
               <p className="hero-introduction">{profile.introduction}</p>
               <p className="hero-location">
-                <MapPin size={14} />
+                <MaterialSymbol name="location_on" size={16} filled />
                 <span>
                   {ui.based} {profile.location}.
                 </span>
@@ -256,11 +266,11 @@ function Portfolio({
               <div className="hero-buttons">
                 <a className="button button-primary" href="#projects">
                   <span>{ui.explore}</span>
-                  <ArrowUpRight size={16} />
+                  <MaterialSymbol name="arrow_outward" size={18} />
                 </a>
                 <a className="button button-secondary" href="#contact">
                   <span>{ui.contact}</span>
-                  <ArrowRight size={16} />
+                  <MaterialSymbol name="arrow_forward" size={18} />
                 </a>
                 <a
                   className="button button-ghost"
@@ -270,7 +280,7 @@ function Portfolio({
                   lang={activeResume.lang}
                   aria-label={language === 'en' ? ui.downloadEn : ui.downloadEs}
                 >
-                  <Download size={15} />
+                  <MaterialSymbol name="download" size={18} />
                   <span>{ui.resume}</span>
                 </a>
               </div>
@@ -296,6 +306,7 @@ function Portfolio({
                 <span className="snapshot-sub">{education.status}</span>
                 <div className="progress-track" aria-hidden="true">
                   <div className="progress-fill" style={{ width: educationProgress }} />
+                  <span className="progress-stop" />
                 </div>
               </div>
 
@@ -304,14 +315,14 @@ function Portfolio({
                   <a href={profile.github} target="_blank" rel="noopener noreferrer">
                     <Github size={15} />
                     <span>GitHub</span>
-                    <ArrowUpRight size={13} />
+                    <MaterialSymbol name="arrow_outward" size={15} />
                   </a>
                 )}
                 {profile.linkedin && (
                   <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">
                     <Linkedin size={15} />
                     <span>LinkedIn</span>
-                    <ArrowUpRight size={13} />
+                    <MaterialSymbol name="arrow_outward" size={15} />
                   </a>
                 )}
               </div>
@@ -319,7 +330,7 @@ function Portfolio({
           </div>
           <div className="container hero-scroll-cue" aria-hidden="true">
             <a href="#about" tabIndex={-1}>
-              <ArrowDown size={15} />
+              <MaterialSymbol name="arrow_downward" size={18} />
             </a>
           </div>
         </Section>
@@ -366,18 +377,52 @@ function Portfolio({
 
         <Section id="projects" className="projects-section" landscape={<ChubutLandscape />}>
           <div className="container">
-            <SectionHeading title={ui.work} description={ui.workDescription} />
-            <div className="projects-grid">
-              {projects.map((project, index) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  index={index}
-                  open={openProjectId === project.id}
-                  onOpen={() => openProject(project.id)}
-                  onClose={closeProject}
-                />
-              ))}
+            <div className="projects-header-row">
+              <SectionHeading title={ui.work} description={ui.workDescription} />
+              <div className="filter-chips" role="tablist" aria-label={ui.projectFilterLabel}>
+                {tabOptions.map(option => {
+                  const selected = projectTab === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      id={`projects-tab-${option.id}`}
+                      type="button"
+                      role="tab"
+                      className={`filter-chip${selected ? ' is-selected' : ''}`}
+                      aria-selected={selected}
+                      aria-controls="projects-panel"
+                      onClick={() => setProjectTab(option.id)}
+                    >
+                      {selected && <MaterialSymbol name="check" size={16} />}
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              id="projects-panel"
+              key={projectTab}
+              role="tabpanel"
+              aria-labelledby={`projects-tab-${projectTab}`}
+              className={`projects-grid projects-tab-panel${compactProjects ? ' is-compact' : ''}`}
+            >
+              {visibleProjects.map((project, idx) => {
+                const featured = projectTab === 'main' && project.id === 'homelab';
+                return (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    featured={featured}
+                    compact={compactProjects}
+                    index={idx}
+                    open={openProjectId === project.id}
+                    onOpen={() => openProject(project.id)}
+                    onClose={closeProject}
+                  />
+                );
+              })}
             </div>
           </div>
         </Section>
@@ -387,12 +432,13 @@ function Portfolio({
             <SectionHeading title={ui.skills} description={ui.skillsDescription} />
             <div className="skills-grid">
               {skills.map((category, index) => {
-                const Icon = skillIcons[index];
+                const iconName = skillIcons[index] ?? 'code';
+                const isWide = index === 2;
                 return (
-                  <div className="skill-group" key={category.title}>
+                  <div className={`skill-group${isWide ? ' skill-group--wide' : ''}`} key={category.title}>
                     <div className="skill-group-header">
                       <span className="skill-group-icon">
-                        <Icon size={18} strokeWidth={1.6} />
+                        <MaterialSymbol name={iconName} size={20} filled />
                       </span>
                       <h3>{category.title}</h3>
                     </div>
@@ -411,46 +457,48 @@ function Portfolio({
         <Section id="experience" className="experience-section" landscape={<PampaLandscape />}>
           <div className="container">
             <SectionHeading title={ui.journey} description={ui.journeyDescription} />
-            <div className="timeline">
-              <article className="timeline-entry">
-                <span className="timeline-icon" aria-hidden="true">
-                  <BriefcaseBusiness size={17} />
-                </span>
-                <div className="timeline-card">
+            <div className="experience-bento">
+              <article className="timeline-card is-primary-entry">
+                <div className="timeline-card-top">
+                  <span className="timeline-badge-icon" aria-hidden="true">
+                    <MaterialSymbol name="work" size={20} filled />
+                  </span>
                   <p className="timeline-date">
                     <span>{experience.dates}</span>
                     <span className="current-badge">{ui.current}</span>
                   </p>
-                  <h3>{experience.role}</h3>
-                  <p className="timeline-organization">{experience.company}</p>
-                  <ul>
-                    {experience.details.map(detail => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                  </ul>
                 </div>
+                <h3>{experience.role}</h3>
+                <p className="timeline-organization">{experience.company}</p>
+                <ul>
+                  {experience.details.map(detail => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
               </article>
 
-              <article className="timeline-entry">
-                <span className="timeline-icon" aria-hidden="true">
-                  <GraduationCap size={18} />
-                </span>
-                <div className="timeline-card">
+              <article className="timeline-card is-education-entry">
+                <div className="timeline-card-top">
+                  <span className="timeline-badge-icon is-tertiary" aria-hidden="true">
+                    <MaterialSymbol name="school" size={20} filled />
+                  </span>
                   <p className="timeline-date">
                     <span>{education.dates}</span>
                   </p>
-                  <h3>{education.degree}</h3>
-                  <p className="timeline-organization">{education.school}</p>
-                  <div className="education-progress">
-                    <div className="education-progress-meta">
-                      <span>{education.status}</span>
-                    </div>
-                    <div className="progress-track" aria-hidden="true">
-                      <div className="progress-fill" style={{ width: educationProgress }} />
-                    </div>
-                  </div>
-                  <p className="timeline-description">{education.description}</p>
                 </div>
+                <h3>{education.degree}</h3>
+                <p className="timeline-organization">{education.school}</p>
+                <div className="education-progress">
+                  <div className="education-progress-meta">
+                    <span>{education.status}</span>
+                    <strong>{educationProgress}</strong>
+                  </div>
+                  <div className="progress-track" aria-hidden="true">
+                    <div className="progress-fill" style={{ width: educationProgress }} />
+                    <span className="progress-stop" />
+                  </div>
+                </div>
+                <p className="timeline-description">{education.description}</p>
               </article>
             </div>
           </div>
@@ -458,56 +506,66 @@ function Portfolio({
 
         <Section id="contact" className="contact-section" landscape={<ChaltenLandscape />}>
           <div className="container">
-            <SectionHeading title={ui.contactHeading} centered />
+            <SectionHeading title={ui.contactHeading} />
             <div className="contact-card">
-              <p className="contact-headline">
-                {ui.contactTitle} <span>{ui.contactTogether}</span>
-              </p>
-              <p className="contact-description">{ui.contactDescription}</p>
-              <p className="contact-invite">{ui.invite}</p>
+              <div className="contact-primary">
+                <p className="contact-headline">
+                  {ui.contactTitle} <span>{ui.contactTogether}</span>
+                </p>
+                <p className="contact-description">{ui.contactDescription}</p>
+                <p className="contact-invite">{ui.invite}</p>
 
-              <div className="contact-email-row">
-                <a className="email-link" href={`mailto:${profile.email}`}>
-                  <span>{profile.email}</span>
-                  <ArrowUpRight size={20} />
-                </a>
-                <button
-                  type="button"
-                  className="copy-email-button"
-                  onClick={copyEmail}
-                  aria-label={copied ? ui.copied : ui.copyEmail}
-                >
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copied ? ui.copied : ui.copyEmail}</span>
-                </button>
-                <span className="sr-only" role="status" aria-live="polite">
-                  {copied ? ui.emailCopiedAnnouncement : ''}
+                <div className="contact-email-row">
+                  <a className="email-link" href={`mailto:${profile.email}`}>
+                    <MaterialSymbol name="mail" size={19} filled />
+                    <span>{profile.email}</span>
+                    <MaterialSymbol name="arrow_outward" size={18} />
+                  </a>
+                  <button
+                    type="button"
+                    className="copy-email-button"
+                    onClick={copyEmail}
+                    aria-label={copied ? ui.copied : ui.copyEmail}
+                  >
+                    <MaterialSymbol name={copied ? 'check' : 'content_copy'} size={17} />
+                    <span>{copied ? ui.copied : ui.copyEmail}</span>
+                  </button>
+                  <span className="sr-only" role="status" aria-live="polite">
+                    {copied ? ui.emailCopiedAnnouncement : ''}
+                  </span>
+                </div>
+
+                <span className="contact-location">
+                  <MaterialSymbol name="location_on" size={16} filled />
+                  <span>{profile.location}</span>
                 </span>
               </div>
 
-              <div className="contact-socials">
-                {profile.github && (
-                  <a href={profile.github} target="_blank" rel="noopener noreferrer">
-                    <Github size={16} />
-                    <span>GitHub</span>
-                    <ArrowUpRight size={14} />
-                  </a>
-                )}
-                {profile.linkedin && (
-                  <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">
-                    <Linkedin size={16} />
-                    <span>LinkedIn</span>
-                    <ArrowUpRight size={14} />
-                  </a>
-                )}
+              <div className="contact-panel">
+                <div className="contact-panel-header">
+                  <h3>{ui.resumePanelTitle}</h3>
+                  <p>{ui.resumePanelSubtitle}</p>
+                </div>
+
+                <ResumeLinks />
+
+                <div className="contact-socials">
+                  {profile.github && (
+                    <a href={profile.github} target="_blank" rel="noopener noreferrer">
+                      <Github size={16} />
+                      <span>GitHub</span>
+                      <MaterialSymbol name="arrow_outward" size={15} />
+                    </a>
+                  )}
+                  {profile.linkedin && (
+                    <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">
+                      <Linkedin size={16} />
+                      <span>LinkedIn</span>
+                      <MaterialSymbol name="arrow_outward" size={15} />
+                    </a>
+                  )}
+                </div>
               </div>
-
-              <ResumeLinks />
-
-              <span className="contact-location">
-                <MapPin size={13} />
-                <span>{profile.location}</span>
-              </span>
             </div>
           </div>
         </Section>

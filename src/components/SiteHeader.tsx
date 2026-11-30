@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Menu, MoonStar, Sun, X } from 'lucide-react';
 import type { Language } from '../translations';
 import type { Theme } from '../preferences';
 import { useScrolled } from '../hooks/useScrolled';
 import { useCopy } from './CopyContext';
+import { MaterialSymbol } from './MaterialSymbol';
 
 function CornerMark({ label }: { label: string }) {
   const [ibmPulse, setIbmPulse] = useState(0);
@@ -151,10 +151,10 @@ export function SiteHeader({
               aria-hidden="true"
             >
               <span className="coin-face coin-front">
-                <MoonStar size={16} />
+                <MaterialSymbol name="dark_mode" size={18} filled />
               </span>
               <span className="coin-face coin-back">
-                <Sun size={16} />
+                <MaterialSymbol name="light_mode" size={18} filled />
               </span>
             </span>
           </button>
@@ -167,7 +167,7 @@ export function SiteHeader({
             aria-controls="mobile-nav"
             aria-label={menuOpen ? ui.closeMenu : ui.openMenu}
           >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            <MaterialSymbol name={menuOpen ? 'close' : 'menu'} size={20} />
           </button>
         </div>
       </div>

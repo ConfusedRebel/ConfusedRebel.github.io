@@ -13,6 +13,8 @@ const fallbackIcons = {
   ServiceNow: Server,
   'Network Switches': Network,
   'Switches de red': Network,
+  systemd: Server,
+  'Tree-sitter': Braces,
 } as const;
 export function Technology({ name }: { name: string }) {
   const path = techIcons[name];
