@@ -23,12 +23,12 @@ const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
     year: '2026 — En curso',
     category: 'INFRAESTRUCTURA Y SISTEMAS',
     description: 'Infraestructura personal self-hosted con ~20 servicios en contenedores sobre un servidor Debian 13 headless, diseñada para privacidad, confiabilidad y expansión multinodo.',
-    detail: 'Ejecuta stacks de Docker Compose con volúmenes persistentes para Forgejo, Vaultwarden, Nextcloud, Immich (PostgreSQL con extensiones vectoriales y Valkey/Redis), Homepage y Uptime Kuma, detrás de DNS recursivo Pi-hole + Unbound, HTTPS/TLS local con Caddy y acceso VPN por WireGuard/Tailscale sin puertos públicos expuestos. En expansión activa con un nodo NAS dedicado FreeBSD 15.1 con OpenZFS (compresión LZ4, snapshots, NFSv4/SMB) y un nodo dedicado planificado para red y monitoreo.',
+    detail: 'Ejecuta stacks de Docker Compose con volúmenes persistentes para Forgejo, Vaultwarden, Nextcloud, Immich (PostgreSQL con extensiones vectoriales y Valkey/Redis), Homepage y Uptime Kuma, detrás de DNS recursivo Pi-hole + Unbound, HTTPS/TLS local con Caddy y acceso VPN por WireGuard/Tailscale sin puertos públicos expuestos. Para evitar un punto único de falla y simplificar backups, separa el cómputo en Debian 13 del almacenamiento en un NAS dedicado FreeBSD 15.1 con OpenZFS (compresión LZ4, snapshots ZFS, NFSv4/SMB), facilitando rollbacks y reconstrucciones del host, con un tercer nodo dedicado para DNS/VPN/monitoreo planificado.',
     highlights: [
-      'Servidor individual Debian 13 headless con ~20 servicios Docker Compose',
+      'Nodo de cómputo Debian 13 headless con ~20 servicios Docker Compose',
+      'Separación de cómputo y almacenamiento con NAS FreeBSD 15.1 OpenZFS (LZ4, snapshots, NFSv4/SMB) para rollbacks y reconstrucciones simples',
       'DNS recursivo Pi-hole + Unbound y HTTPS/TLS interno con Caddy',
       'Acceso remoto sin puertos expuestos vía WireGuard y Tailscale (CGNAT)',
-      'En expansión a NAS FreeBSD 15.1 con OpenZFS (NFSv4/SMB) y backups',
     ],
     architecture: {
       nodes: [
@@ -38,6 +38,48 @@ const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
       ],
       connections: ['VPN cifrada y enrutamiento HTTPS', 'Montajes NFSv4 y backups nocturnos'],
       note: 'El Nodo 2 (Debian 13) ejecuta todos los servicios activos en contenedores; el Nodo 1 (NAS FreeBSD 15.1 con OpenZFS) y un Nodo 3 planificado (DNS/VPN/monitoreo dedicado) completan la arquitectura de 3 nodos.',
+    },
+  },
+  windowcmd: {
+    title: 'windowcmd',
+    category: 'SISTEMAS LINUX Y ESCRITORIO',
+    description: 'Paleta de comandos nativa en C para Hyprland, construida con GTK4 y Wayland layer-shell.',
+    detail: 'Permanece residente en segundo plano mediante un servicio de usuario systemd y captura la ventana activa de Hyprland antes de abrirse, asegurando que cada acción apunte a la ventana original aun cuando la paleta toma el foco del teclado. Combina búsqueda difusa instantánea e historial persistente sensible a la aplicación con sugerencias cacheadas del PATH, comandos personalizados, IPC con el dispatcher Lua de Hyprland y pruebas en C y shell.',
+    highlights: [
+      'Daemon nativo en C con interfaz GTK4 y gtk4-layer-shell sobre Wayland',
+      'Captura la ventana activa de Hyprland antes del cambio de foco y se cierra si desaparece',
+      'Búsqueda difusa, caché de PATH, comandos personalizados e historial persistente',
+      'Servicio de usuario systemd, Makefile de instalación y suites de prueba en C y shell',
+    ],
+    architecture: {
+      nodes: [
+        { layer: 'Control e IPC', title: 'CLI windowcmd y hyprctl', detail: 'Captura metadatos de la ventana enfocada antes de abrir la paleta' },
+        { layer: 'Daemon residente', title: 'C · GTK4 y Layer-Shell', detail: 'Ranking difuso, caché de PATH, comandos propios e historial persistente' },
+        { layer: 'Compositor', title: 'Dispatcher Lua de Hyprland', detail: 'Ejecuta acciones de ventana, escritorio y monitor sobre la dirección capturada' },
+      ],
+      connections: ['Comando de control y JSON de ventana activa', 'Despacho IPC dirigido a Hyprland'],
+      note: 'Se ejecuta como proceso residente o servicio de usuario systemd; todas las acciones de ventana actúan sobre la ventana capturada antes de mostrar la paleta.',
+    },
+  },
+  'arch-settings': {
+    title: 'Arch Settings',
+    category: 'SISTEMAS LINUX Y ANÁLISIS ESTÁTICO',
+    description: 'Inspector de configuración de solo lectura y CLI de diagnóstico en Rust, GTK4 y Libadwaita para Arch Linux y Hyprland.',
+    detail: 'Separa un crate core headless en Rust (descubrimiento XDG, sondas de paquetes/procesos de Arch, consultas IPC de Hyprland y análisis estático de Lua con Tree-sitter) de la interfaz GTK4/Libadwaita para ejecutar pruebas sin entorno gráfico. Diseñado con límites de seguridad estrictos: funciona offline, no evalúa código Lua ni escribe archivos de configuración, rechaza raíces XDG con enlaces simbólicos e incluye empaquetado PKGBUILD para Arch.',
+    highlights: [
+      'Crate core en Rust separado de la app GTK4/Libadwaita y CLI JSON de diagnóstico',
+      'Análisis estático offline de Lua con Tree-sitter (sin ejecución ni escrituras)',
+      'Descubrimiento XDG acotado, sondas de paquetes/procesos Arch e inspección IPC',
+      'Compilación reproducible --locked, pruebas con fixtures y receta PKGBUILD',
+    ],
+    architecture: {
+      nodes: [
+        { layer: 'Escritorio y CLI', title: 'GTK4 / Libadwaita y CLI', detail: 'Interfaz adaptable de solo lectura, recarga asíncrona y salida JSON' },
+        { layer: 'Núcleo headless', title: 'Crate Core en Rust', detail: 'Descubrimiento XDG acotado, parser Lua Tree-sitter y sondas por UID' },
+        { layer: 'Sistema anfitrión', title: 'Arch Linux y Hyprland', detail: 'Árboles de configuración (Hyprland, Waybar, SwayNC), pacman e IPC' },
+      ],
+      connections: ['Snapshots desde hilo worker a UI', 'Inspección offline de solo lectura'],
+      note: 'Actualmente de solo lectura por diseño: nunca ejecuta Lua, realiza operaciones privilegiadas ni modifica archivos de configuración.',
     },
   },
   'numerical-modeling-simulation-lab': {
@@ -51,7 +93,7 @@ const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
       '11 módulos pytest y CI en GitHub Actions',
       'Visualizaciones interactivas con Plotly',
     ],
-    mediaAlt: 'Ejemplo de Newton–Raphson: datos, raíz calculada y tangentes sucesivas',
+    mediaAlt: 'Recorrido del Laboratorio de Modelado y Simulación: búsqueda de raíces, gráficos de comparación, simulación Monte Carlo, EDO y consola de ejercicios',
   },
   'app-statistics': {
     title: 'App Statistics',
@@ -64,7 +106,7 @@ const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
       'API HTTP JSON local acotada (127.0.0.1)',
       'Pruebas unittest de API y TUI asíncrona',
     ],
-    mediaAlt: 'App Statistics recalcula un intervalo de confianza en su interfaz de terminal',
+    mediaAlt: 'Demo de App Statistics en interfaz de terminal Textual: intervalos de confianza, tamaño de muestra, límites críticos y gráficos de distribución',
   },
   'app-claw': {
     title: 'App Claw',
@@ -111,7 +153,9 @@ const esProjectOverrides: Record<ProjectId, SpanishProjectOverride> = {
 };
 
 const enSummariesById: Record<ProjectId, string> = {
-  homelab: 'A solo Debian 13 and FreeBSD homelab running ~20 Docker Compose services with local recursive DNS and Caddy internal TLS. Features WireGuard/Tailscale VPN access with zero exposed ports and an expanding OpenZFS NAS node.',
+  homelab: 'A solo Debian 13 compute node running ~20 Docker Compose services behind local recursive DNS, Caddy TLS, and zero-port WireGuard/Tailscale VPN. Separates app workloads from a dedicated FreeBSD 15.1 OpenZFS NAS for snapshot-backed backups and clean host rebuilds.',
+  windowcmd: 'A lightweight native C command palette daemon for Hyprland built with GTK4, Wayland layer-shell, and a systemd user service. Captures the focused window before opening and combines fuzzy search, app-aware history, custom commands, and C/shell test suites.',
+  'arch-settings': 'A native Rust, GTK4, and Libadwaita read-only configuration inspector and diagnostic CLI for Arch Linux and Hyprland. Parses Lua declarations offline with Tree-sitter inside a headless core crate with strict safety boundaries and Arch PKGBUILD packaging.',
   'numerical-modeling-simulation-lab': 'A solo interactive application for numerical methods built for calculation accuracy and practical usability. Features modular architecture, safe SymPy expression parsing without eval(), and GitHub Actions CI.',
   'app-statistics': 'A solo applied statistics tool translating core estimation, confidence interval, and hypothesis-testing workflows into everyday use. Pairs a Textual terminal interface with a bounded local HTTP JSON API backed by unittest suites.',
   'app-claw': 'A solo TypeScript and React Native mobile app for organizing padel and tennis tournaments with user personalization. Manages players, teams, and matches directly through Supabase.',
@@ -119,7 +163,9 @@ const enSummariesById: Record<ProjectId, string> = {
 };
 
 const esSummariesById: Record<ProjectId, string> = {
-  homelab: 'Homelab individual con Debian 13 y FreeBSD que ejecuta ~20 servicios en Docker Compose con DNS recursivo local y TLS interno con Caddy. Incluye VPN WireGuard/Tailscale sin puertos expuestos y un nodo NAS OpenZFS en expansión.',
+  homelab: 'Nodo de cómputo Debian 13 con ~20 servicios en Docker Compose detrás de DNS recursivo local, TLS con Caddy y VPN WireGuard/Tailscale sin puertos expuestos. Separa las cargas de aplicación de un NAS dedicado FreeBSD 15.1 con OpenZFS para snapshots, backups y reconstrucciones limpias.',
+  windowcmd: 'Paleta de comandos nativa en C para Hyprland construida con GTK4, Wayland layer-shell y un servicio de usuario systemd. Captura la ventana enfocada antes de abrirse y combina búsqueda difusa, historial por aplicación, comandos personalizados y pruebas en C y shell.',
+  'arch-settings': 'Inspector de configuración de solo lectura y CLI de diagnóstico en Rust, GTK4 y Libadwaita para Arch Linux y Hyprland. Analiza declaraciones Lua offline con Tree-sitter en un crate core headless con límites de seguridad estrictos y empaquetado PKGBUILD.',
   'numerical-modeling-simulation-lab': 'Aplicación individual interactiva de métodos numéricos enfocada en precisión de cálculo y usabilidad real. Incluye arquitectura modular, análisis seguro con SymPy sin eval() y CI en GitHub Actions.',
   'app-statistics': 'Herramienta individual de estadística aplicada que traduce estimación, intervalos de confianza y pruebas de hipótesis a flujos prácticos. Combina una interfaz de terminal Textual con una API HTTP JSON local acotada y probada con unittest.',
   'app-claw': 'Aplicación móvil individual en TypeScript y React Native para organizar torneos de pádel y tenis con personalización para usuarios. Gestiona jugadores, equipos y partidos directamente con Supabase.',
@@ -143,6 +189,9 @@ const en = {
     featured: 'Featured', openMenu: 'Open navigation menu', closeMenu: 'Close navigation menu',
     profileSnapshot: 'At a glance', currentRoleLabel: 'Current role', educationLabel: 'Education',
     strengthsTitle: 'Core strengths', languagesTitle: 'Languages',
+    filterAll: 'All', filterInfrastructure: 'Infrastructure', filterData: 'Data & Python', filterApps: 'Apps & APIs',
+    projectFilterLabel: 'Filter projects by domain',
+    resumePanelTitle: 'Résumés & Profiles', resumePanelSubtitle: 'Download a PDF version or connect directly.',
   },
   summaries: projects.map(project => enSummariesById[project.id]),
   summariesById: enSummariesById,
@@ -209,6 +258,9 @@ const es: typeof en = {
     featured: 'Destacado', openMenu: 'Abrir menú de navegación', closeMenu: 'Cerrar menú de navegación',
     profileSnapshot: 'En resumen', currentRoleLabel: 'Rol actual', educationLabel: 'Formación',
     strengthsTitle: 'Fortalezas clave', languagesTitle: 'Idiomas',
+    filterAll: 'Todos', filterInfrastructure: 'Infraestructura', filterData: 'Datos y Python', filterApps: 'Apps y APIs',
+    projectFilterLabel: 'Filtrar proyectos por área',
+    resumePanelTitle: 'Currículums y perfiles', resumePanelSubtitle: 'Descargá el PDF o conectá directamente.',
   },
   summaries: projects.map(project => esSummariesById[project.id]),
   summariesById: esSummariesById,

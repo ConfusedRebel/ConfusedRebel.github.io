@@ -24,9 +24,9 @@ export const sections = [
   { id: 'contact', label: 'Contact', region: 'El Chaltén' },
 ];
 export const skills = [
-  { title: 'Languages & Frameworks', items: ['Java', 'Spring Boot', 'Python', 'JavaScript', 'TypeScript', 'React', 'React Native'] },
+  { title: 'Languages & Frameworks', items: ['Java', 'Spring Boot', 'Python', 'C', 'Rust', 'JavaScript', 'TypeScript', 'React', 'React Native'] },
   { title: 'Databases & Data', items: ['SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'NumPy', 'Pandas'] },
-  { title: 'Systems, Infrastructure & Tools', items: ['Linux', 'Debian', 'Windows', 'FreeBSD', 'BSD Jails', 'Docker', 'Virtualization', 'NAS', 'ServiceNow', 'Network Switches', 'Git', 'GitHub', 'Postman', 'REST APIs'] },
+  { title: 'Systems, Infrastructure & Tools', items: ['Linux', 'Debian', 'Arch Linux', 'Windows', 'FreeBSD', 'BSD Jails', 'Docker', 'systemd', 'Virtualization', 'NAS', 'ServiceNow', 'Network Switches', 'Git', 'GitHub', 'Postman', 'REST APIs'] },
   { title: 'Networking, Security & Engineering', items: ['System Architecture', 'Networking Fundamentals', 'Information Security Fundamentals', 'Software Engineering & UML', 'Data Structures & Algorithms', 'Data Analysis', 'Software Testing'] },
 ];
 export const experience = {
@@ -56,6 +56,8 @@ export type ProjectArchitecture = {
 };
 export type ProjectId =
   | 'homelab'
+  | 'windowcmd'
+  | 'arch-settings'
   | 'numerical-modeling-simulation-lab'
   | 'app-statistics'
   | 'app-claw'
@@ -69,12 +71,12 @@ export const projects: Project[] = [
     category: 'INFRASTRUCTURE & SYSTEMS',
     technologies: ['Debian', 'FreeBSD', 'Docker', 'PostgreSQL', 'Caddy', 'Pi-hole', 'WireGuard', 'Tailscale', 'OpenZFS'],
     description: 'A solo self-hosted infrastructure running ~20 containerized services on a headless Debian 13 server, designed for privacy, reliability, and multi-node expansion.',
-    detail: 'Runs Docker Compose stacks with persistent bind mounts for Forgejo, Vaultwarden, Nextcloud, Immich (PostgreSQL with vector extensions and Valkey/Redis), Homepage, and Uptime Kuma, fronted by Pi-hole + Unbound recursive DNS, Caddy local HTTPS/TLS, and WireGuard/Tailscale VPN access without exposing public ports. Actively expanding with a dedicated FreeBSD 15.1 OpenZFS NAS node (LZ4 compression, snapshots, NFSv4/SMB) and a planned high-availability network/monitoring node.',
+    detail: 'Runs Docker Compose stacks with persistent bind mounts for Forgejo, Vaultwarden, Nextcloud, Immich (PostgreSQL with vector extensions and Valkey/Redis), Homepage, and Uptime Kuma, fronted by Pi-hole + Unbound recursive DNS, Caddy local HTTPS/TLS, and WireGuard/Tailscale VPN access with zero exposed ports. To avoid a single-host bottleneck and simplify backups, compute stays on Debian 13 while storage moves to a dedicated FreeBSD 15.1 OpenZFS NAS (LZ4 compression, ZFS snapshots, NFSv4/SMB) for copy-on-write rollbacks and straightforward host rebuilds, with a third dedicated DNS/VPN/monitoring node planned.',
     highlights: [
-      'Solo headless Debian 13 server running ~20 Docker Compose services',
+      'Solo headless Debian 13 compute node running ~20 Docker Compose services',
+      'Separating compute from storage via a FreeBSD 15.1 OpenZFS NAS (LZ4, snapshots, NFSv4/SMB) for clean rollbacks and rebuilds',
       'Pi-hole + Unbound recursive DNS & Caddy automatic internal HTTPS/TLS',
       'Zero-exposed-port remote access via WireGuard & Tailscale (CGNAT traversal)',
-      'Expanding to FreeBSD 15.1 OpenZFS NAS (NFSv4/SMB) & cross-node backups',
     ],
     architecture: {
       nodes: [
@@ -86,8 +88,58 @@ export const projects: Project[] = [
       note: 'Node 2 (Debian 13) runs all active containerized services; Node 1 (FreeBSD 15.1 OpenZFS NAS) and a planned Node 3 (dedicated DNS/VPN/monitoring) complete the 3-node architecture.',
     },
   },
-  { id: 'numerical-modeling-simulation-lab', code: 'https://github.com/ConfusedRebel/laboratorio_modelado_simulacion', title: 'Numerical Modeling & Simulation Lab', year: '2026', category: 'NUMERICAL COMPUTING', technologies: ['Python', 'Streamlit', 'NumPy', 'SymPy', 'Pandas', 'Plotly', 'Pytest'], description: 'A solo educational application for exploring numerical methods, including root finding, interpolation, differentiation, and integration.', detail: 'Focused on calculation accuracy and a readable interface usable in real-world scenarios, built with a modular core/methods architecture, safe SymPy expression parsing without eval(), interactive Plotly charts, 11 pytest test modules, and GitHub Actions CI.', highlights: ['Solo project focused on numerical accuracy & usability', 'Modular architecture & safe SymPy parsing without eval()', '11 pytest modules & GitHub Actions CI', 'Interactive Plotly visualizations'], media: { kind: 'video', src: 'projects/numerical-modeling-simulation-lab/workflow.mp4', poster: 'projects/numerical-modeling-simulation-lab/poster.webp', alt: 'Newton–Raphson example: input, computed root, and successive tangent views' } },
-  { id: 'app-statistics', code: 'https://github.com/ConfusedRebel/App-Statistics', title: 'App Statistics', year: '2026', category: 'STATISTICAL ANALYSIS', technologies: ['Python', 'NumPy', 'SciPy', 'Textual', 'REST APIs'], description: 'A solo applied statistics application covering estimation, confidence intervals, sample-size calculations, and hypothesis testing.', detail: 'Designed to translate core statistical concepts into practical day-to-day workflows, pairing a Textual terminal interface with a local stdlib HTTP JSON API bound to 127.0.0.1 with request payload bounds and unittest API/async TUI coverage.', highlights: ['Solo project translating core statistics into practical workflows', 'Textual terminal user interface', 'Bounded local HTTP JSON API (127.0.0.1)', 'unittest API & async TUI coverage'], media: { kind: 'video', src: 'projects/app-statistics/workflow.mp4', poster: 'projects/app-statistics/poster.webp', alt: 'App Statistics recalculating a confidence interval in its terminal interface' } },
+  {
+    id: 'windowcmd',
+    code: 'https://github.com/ConfusedRebel/Ressist',
+    title: 'windowcmd',
+    year: '2026',
+    category: 'LINUX SYSTEMS & DESKTOP',
+    technologies: ['C', 'GTK4', 'Wayland', 'Hyprland', 'systemd'],
+    description: 'A lightweight native C command palette daemon for Hyprland, built with GTK4 and Wayland layer-shell.',
+    detail: 'Stays resident in the background via a systemd user service and captures the active Hyprland window before opening, so window actions reliably target the original window after the palette takes keyboard focus. Pairs instant fuzzy search and application-aware persistent history with cached PATH suggestions, custom shell commands, Hyprland Lua dispatcher IPC, and C/shell test suites.',
+    highlights: [
+      'Native C daemon with GTK4 & gtk4-layer-shell Wayland UI',
+      'Captures active Hyprland window before focus shift and auto-closes if it disappears',
+      'Fuzzy search, cached PATH lookup, custom commands & app-aware persistent history',
+      'systemd user service, Makefile install/update workflow & C/shell test suites',
+    ],
+    architecture: {
+      nodes: [
+        { layer: 'Control & IPC', title: 'windowcmd CLI & hyprctl', detail: 'Captures focused window metadata before toggling the palette' },
+        { layer: 'Resident Daemon', title: 'C · GTK4 & Layer-Shell', detail: 'Fuzzy ranking, PATH cache, custom commands & persistent history' },
+        { layer: 'Compositor Target', title: 'Hyprland Lua Dispatcher', detail: 'Executes window, workspace, and monitor actions against target address' },
+      ],
+      connections: ['Control command & active window JSON', 'Targeted Hyprland IPC dispatch'],
+      note: 'Runs as a persistent background process or systemd user service; all window actions target the window captured before the palette opened.',
+    },
+  },
+  {
+    id: 'arch-settings',
+    code: 'https://github.com/ConfusedRebel/CustomArch',
+    title: 'Arch Settings',
+    year: '2026',
+    category: 'LINUX SYSTEMS & STATIC ANALYSIS',
+    technologies: ['Rust', 'GTK4', 'Arch Linux', 'Hyprland', 'Lua', 'Tree-sitter'],
+    description: 'A native Rust, GTK4, and Libadwaita read-only configuration inspector and diagnostic CLI for Arch Linux and Hyprland.',
+    detail: 'Separates a headless Rust core crate (XDG discovery, Arch package/process probes, Hyprland IPC checks, and Tree-sitter Lua static parsing) from the GTK4/Libadwaita desktop UI so core tests run without a display. Designed with strict safety boundaries: runs offline, never evaluates Lua or modifies config files, rejects symlinked XDG roots, and ships with a deterministic Arch PKGBUILD recipe.',
+    highlights: [
+      'Separated Rust core crate & GTK4/Libadwaita desktop app with JSON diagnostic CLI',
+      'Offline static Lua parsing with Tree-sitter (zero script execution or config writes)',
+      'Bounded XDG config discovery, Arch package/process probes & Hyprland IPC inspection',
+      'Reproducible --locked Cargo builds, fixture smoke tests & Arch PKGBUILD packaging',
+    ],
+    architecture: {
+      nodes: [
+        { layer: 'Desktop & CLI', title: 'GTK4 / Libadwaita & CLI', detail: 'Adaptive read-only UI, async refresh, and JSON inspection output' },
+        { layer: 'Headless Core', title: 'Rust Core Crate', detail: 'Bounded XDG discovery, Tree-sitter Lua parser, and UID-scoped probes' },
+        { layer: 'Host Environment', title: 'Arch Linux & Hyprland', detail: 'Config trees (Hyprland, Waybar, SwayNC), pacman metadata, and IPC' },
+      ],
+      connections: ['Worker-to-main-thread snapshots', 'Read-only offline inspection'],
+      note: 'Currently read-only by design: never executes Lua, runs privileged operations, or writes to user configuration files.',
+    },
+  },
+  { id: 'numerical-modeling-simulation-lab', code: 'https://github.com/ConfusedRebel/laboratorio_modelado_simulacion', title: 'Numerical Modeling & Simulation Lab', year: '2026', category: 'NUMERICAL COMPUTING', technologies: ['Python', 'Streamlit', 'NumPy', 'SymPy', 'Pandas', 'Plotly', 'Pytest'], description: 'A solo educational application for exploring numerical methods, including root finding, interpolation, differentiation, and integration.', detail: 'Focused on calculation accuracy and a readable interface usable in real-world scenarios, built with a modular core/methods architecture, safe SymPy expression parsing without eval(), interactive Plotly charts, 11 pytest test modules, and GitHub Actions CI.', highlights: ['Solo project focused on numerical accuracy & usability', 'Modular architecture & safe SymPy parsing without eval()', '11 pytest modules & GitHub Actions CI', 'Interactive Plotly visualizations'], media: { kind: 'video', src: 'projects/numerical-modeling-simulation-lab/workflow.mp4', poster: 'projects/numerical-modeling-simulation-lab/poster.webp', alt: 'Numerical Modeling & Simulation Lab overview: root finding, method comparison charts, Monte Carlo simulation, ODEs, and exercise console' } },
+  { id: 'app-statistics', code: 'https://github.com/ConfusedRebel/App-Statistics', title: 'App Statistics', year: '2026', category: 'STATISTICAL ANALYSIS', technologies: ['Python', 'NumPy', 'SciPy', 'Textual', 'REST APIs'], description: 'A solo applied statistics application covering estimation, confidence intervals, sample-size calculations, and hypothesis testing.', detail: 'Designed to translate core statistical concepts into practical day-to-day workflows, pairing a Textual terminal interface with a local stdlib HTTP JSON API bound to 127.0.0.1 with request payload bounds and unittest API/async TUI coverage.', highlights: ['Solo project translating core statistics into practical workflows', 'Textual terminal user interface', 'Bounded local HTTP JSON API (127.0.0.1)', 'unittest API & async TUI coverage'], media: { kind: 'video', src: 'projects/app-statistics/workflow.mp4', poster: 'projects/app-statistics/poster.webp', alt: 'App Statistics Textual terminal interface demo: confidence intervals, sample-size calculation, critical limits, and distribution plots' } },
   { id: 'app-claw', code: 'https://github.com/ConfusedRebel/torneos-app', title: 'App Claw', year: '2025', category: 'MOBILE DEVELOPMENT', technologies: ['TypeScript', 'React Native', 'Supabase'], description: 'A solo TypeScript and React Native mobile application for organizing padel and tennis tournaments.', detail: 'Built with a focus on user personalization alongside authentication flows, validated forms, player and team management, and match tracking directly against Supabase.', highlights: ['Solo TypeScript & React Native app', 'User personalization & tournament workflows', 'Authentication & form validation', 'Direct Supabase & PostgreSQL integration'], architecture: { nodes: [
     { layer: 'Frontend', title: 'Expo / React Native', detail: 'Screens and tournament providers' },
     { layer: 'Backend service', title: 'Supabase', detail: 'Authentication and table API' },
