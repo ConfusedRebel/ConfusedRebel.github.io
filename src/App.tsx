@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Github, Linkedin } from 'lucide-react';
 import { resumes, type ProjectId } from './data';
 import {
@@ -15,7 +15,7 @@ import { SiteHeader } from './components/SiteHeader';
 import { JourneyIndicator } from './components/JourneyIndicator';
 import { MaterialSymbol } from './components/MaterialSymbol';
 import { ProjectCard, parseProjectHash, projectTabById } from './components/ProjectCard';
-import { Technology } from './components/Technology';
+import { SkillTree } from './components/SkillTree';
 import {
   ChaltenLandscape,
   ChubutLandscape,
@@ -131,7 +131,7 @@ function Portfolio({
   language: Language;
   setLanguage: (language: Language) => void;
 }) {
-  const { profile, projects, skills, experience, education, ui } = useCopy();
+  const { profile, projects, experience, education, ui } = useCopy();
   const { theme, toggle } = useTheme();
   const active = useActiveSection();
   const [copied, setCopied] = useState(false);
@@ -145,7 +145,6 @@ function Portfolio({
     return initialId && projectIds.indexOf(initialId) >= DEFAULT_VISIBLE_PROJECTS ? 'all' : 'main';
   });
 
-  const skillIcons = ['code', 'database', 'terminal', 'hub'];
   const activeResume = resumes.find(resume => resume.lang === language) ?? resumes[0];
   const educationProgress = `${education.completionPercent}%`;
 
@@ -157,8 +156,23 @@ function Portfolio({
     { id: 'all', label: ui.filterAll },
   ];
 
+  const tabButtonRefs = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({});
+
   const compactProjects = isCompactProjectTab(projectTab);
   const visibleProjects = selectProjectsForTab(projects, projectTab, projectTabById);
+
+  function handleProjectTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabOptions.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabOptions.length) % tabOptions.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabOptions.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = tabOptions[nextIndex].id;
+    setProjectTab(nextTab);
+    tabButtonRefs.current[nextTab]?.focus();
+  }
 
   useEffect(() => {
     const onHashChange = () => {
@@ -188,7 +202,7 @@ function Portfolio({
   function closeProject() {
     setOpenProjectId(null);
     if (window.location.hash.startsWith('#project=')) {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#projects`);
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
   }
 
@@ -328,11 +342,6 @@ function Portfolio({
               </div>
             </aside>
           </div>
-          <div className="container hero-scroll-cue" aria-hidden="true">
-            <a href="#about" tabIndex={-1}>
-              <MaterialSymbol name="arrow_downward" size={18} />
-            </a>
-          </div>
         </Section>
 
         <Section id="about" className="about-section" landscape={<IberaLandscape />}>
@@ -380,18 +389,23 @@ function Portfolio({
             <div className="projects-header-row">
               <SectionHeading title={ui.work} description={ui.workDescription} />
               <div className="filter-chips" role="tablist" aria-label={ui.projectFilterLabel}>
-                {tabOptions.map(option => {
+                {tabOptions.map((option, idx) => {
                   const selected = projectTab === option.id;
                   return (
                     <button
                       key={option.id}
+                      ref={el => {
+                        tabButtonRefs.current[option.id] = el;
+                      }}
                       id={`projects-tab-${option.id}`}
                       type="button"
                       role="tab"
+                      tabIndex={selected ? 0 : -1}
                       className={`filter-chip${selected ? ' is-selected' : ''}`}
                       aria-selected={selected}
                       aria-controls="projects-panel"
                       onClick={() => setProjectTab(option.id)}
+                      onKeyDown={event => handleProjectTabKeyDown(event, idx)}
                     >
                       {selected && <MaterialSymbol name="check" size={16} />}
                       <span>{option.label}</span>
@@ -430,27 +444,7 @@ function Portfolio({
         <Section id="skills" className="skills-section" landscape={<MendozaLandscape />}>
           <div className="container">
             <SectionHeading title={ui.skills} description={ui.skillsDescription} />
-            <div className="skills-grid">
-              {skills.map((category, index) => {
-                const iconName = skillIcons[index] ?? 'code';
-                const isWide = index === 2;
-                return (
-                  <div className={`skill-group${isWide ? ' skill-group--wide' : ''}`} key={category.title}>
-                    <div className="skill-group-header">
-                      <span className="skill-group-icon">
-                        <MaterialSymbol name={iconName} size={20} filled />
-                      </span>
-                      <h3>{category.title}</h3>
-                    </div>
-                    <ul>
-                      {category.items.map(item => (
-                        <li key={item}>{index === 3 ? item : <Technology name={item} />}</li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
+            <SkillTree onOpenProject={openProject} />
           </div>
         </Section>
 

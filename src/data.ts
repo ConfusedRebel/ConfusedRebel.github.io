@@ -24,10 +24,206 @@ export const sections = [
   { id: 'contact', label: 'Contact', region: 'El Chaltén' },
 ];
 export const skills = [
-  { title: 'Languages & Frameworks', items: ['Java', 'Spring Boot', 'Python', 'C', 'Rust', 'JavaScript', 'TypeScript', 'React', 'React Native'] },
-  { title: 'Databases & Data', items: ['SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'NumPy', 'Pandas'] },
-  { title: 'Systems, Infrastructure & Tools', items: ['Linux', 'Debian', 'Arch Linux', 'Windows', 'FreeBSD', 'BSD Jails', 'Docker', 'systemd', 'Virtualization', 'NAS', 'ServiceNow', 'Network Switches', 'Git', 'GitHub', 'Postman', 'REST APIs'] },
-  { title: 'Networking, Security & Engineering', items: ['System Architecture', 'Networking Fundamentals', 'Information Security Fundamentals', 'Software Engineering & UML', 'Data Structures & Algorithms', 'Data Analysis', 'Software Testing'] },
+  { title: 'Languages & Frameworks', items: ['C', 'Rust', 'Java', 'Spring Boot', 'Python', 'NumPy', 'Pandas', 'JavaScript', 'React', 'TypeScript', 'React Native'] },
+  { title: 'Databases & Cache', items: ['SQL', 'PostgreSQL', 'MySQL', 'NoSQL', 'MongoDB', 'Redis'] },
+  { title: 'Operating Systems', items: ['Linux', 'Debian', 'Arch Linux', 'FreeBSD', 'Windows'] },
+  { title: 'Containers & Runtime', items: ['Docker', 'BSD Jails', 'systemd', 'Virtualization'] },
+  { title: 'Dev, API & IT Tooling', items: ['Git', 'GitHub', 'Postman', 'REST APIs', 'NAS', 'Network Switches', 'ServiceNow'] },
+  { title: 'Technical Foundations', items: ['System Architecture', 'Software Engineering & UML', 'Data Structures & Algorithms', 'Networking Fundamentals', 'Information Security Fundamentals', 'Data Analysis', 'Software Testing'] },
+];
+export type SkillRole = 'all' | 'systems' | 'backend' | 'fullstack' | 'data';
+export type SkillRoleTag = Exclude<SkillRole, 'all'>;
+export type SkillLeaf = {
+  name: string;
+  roles: SkillRoleTag[];
+  isConcept?: boolean;
+  children?: SkillLeaf[];
+};
+export type SkillSubBranch = {
+  id: string;
+  label: string;
+  items: SkillLeaf[];
+};
+export type SkillTreeBranch = {
+  id: 'languages' | 'databases' | 'os' | 'containers' | 'tooling';
+  title: string;
+  icon: string;
+  accent: 'primary' | 'tertiary';
+  groups: SkillSubBranch[];
+};
+export const skillTree: SkillTreeBranch[] = [
+  {
+    id: 'languages',
+    title: 'Languages & Frameworks',
+    icon: 'code',
+    accent: 'primary',
+    groups: [
+      {
+        id: 'systems-lang',
+        label: 'Systems & Low-Level',
+        items: [
+          { name: 'C', roles: ['systems'] },
+          { name: 'Rust', roles: ['systems', 'backend'] },
+        ],
+      },
+      {
+        id: 'backend-lang',
+        label: 'Backend & Data',
+        items: [
+          {
+            name: 'Java',
+            roles: ['backend', 'fullstack'],
+            children: [
+              { name: 'Spring Boot', roles: ['backend', 'fullstack'] },
+            ],
+          },
+          {
+            name: 'Python',
+            roles: ['data', 'backend', 'systems'],
+            children: [
+              { name: 'NumPy', roles: ['data'] },
+              { name: 'Pandas', roles: ['data'] },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'web-lang',
+        label: 'Web & Mobile',
+        items: [
+          {
+            name: 'JavaScript',
+            roles: ['fullstack'],
+            children: [
+              { name: 'React', roles: ['fullstack'] },
+            ],
+          },
+          {
+            name: 'TypeScript',
+            roles: ['fullstack', 'backend'],
+            children: [
+              { name: 'React Native', roles: ['fullstack'] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'databases',
+    title: 'Databases & Cache',
+    icon: 'database',
+    accent: 'tertiary',
+    groups: [
+      {
+        id: 'relational',
+        label: 'SQL',
+        items: [
+          {
+            name: 'SQL',
+            roles: ['backend', 'fullstack', 'data'],
+            children: [
+              { name: 'PostgreSQL', roles: ['backend', 'fullstack', 'systems', 'data'] },
+              { name: 'MySQL', roles: ['backend', 'fullstack'] },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'nosql-cache',
+        label: 'NoSQL',
+        items: [
+          {
+            name: 'NoSQL',
+            roles: ['backend', 'fullstack', 'systems'],
+            children: [
+              { name: 'MongoDB', roles: ['backend', 'fullstack'] },
+              { name: 'Redis', roles: ['backend', 'systems'] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'os',
+    title: 'Operating Systems',
+    icon: 'terminal',
+    accent: 'primary',
+    groups: [
+      {
+        id: 'os',
+        label: 'Operating Systems',
+        items: [
+          {
+            name: 'Linux',
+            roles: ['systems', 'backend'],
+            children: [
+              { name: 'Debian', roles: ['systems', 'backend'] },
+              { name: 'Arch Linux', roles: ['systems'] },
+            ],
+          },
+          { name: 'FreeBSD', roles: ['systems'] },
+          { name: 'Windows', roles: ['systems'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'containers',
+    title: 'Containers & Runtime',
+    icon: 'dns',
+    accent: 'tertiary',
+    groups: [
+      {
+        id: 'containers',
+        label: 'Containers & Runtime',
+        items: [
+          { name: 'Docker', roles: ['systems', 'backend', 'fullstack'] },
+          { name: 'BSD Jails', roles: ['systems'] },
+          { name: 'systemd', roles: ['systems'] },
+          { name: 'Virtualization', roles: ['systems'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'tooling',
+    title: 'Dev, API & IT Tooling',
+    icon: 'build',
+    accent: 'primary',
+    groups: [
+      {
+        id: 'workflow',
+        label: 'Workflow & API Tooling',
+        items: [
+          { name: 'Git', roles: ['systems', 'backend', 'fullstack', 'data'] },
+          { name: 'GitHub', roles: ['systems', 'backend', 'fullstack', 'data'] },
+          { name: 'Postman', roles: ['backend', 'fullstack'] },
+          { name: 'REST APIs', roles: ['backend', 'fullstack', 'data'] },
+        ],
+      },
+      {
+        id: 'infra-ops',
+        label: 'Storage, Networking & IT Ops',
+        items: [
+          { name: 'NAS', roles: ['systems'] },
+          { name: 'Network Switches', roles: ['systems'] },
+          { name: 'ServiceNow', roles: ['systems'] },
+        ],
+      },
+    ],
+  },
+];
+export const portfolioTechnologies = ['TypeScript', 'React', 'JavaScript', 'Python', 'Git', 'GitHub'] as const;
+export const technicalFoundations: SkillLeaf[] = [
+  { name: 'System Architecture', roles: ['systems', 'backend', 'fullstack'], isConcept: true },
+  { name: 'Software Engineering & UML', roles: ['backend', 'fullstack'], isConcept: true },
+  { name: 'Data Structures & Algorithms', roles: ['backend', 'fullstack', 'data', 'systems'], isConcept: true },
+  { name: 'Networking Fundamentals', roles: ['systems', 'backend'], isConcept: true },
+  { name: 'Information Security Fundamentals', roles: ['systems', 'backend'], isConcept: true },
+  { name: 'Data Analysis', roles: ['data'], isConcept: true },
+  { name: 'Software Testing', roles: ['backend', 'fullstack', 'systems', 'data'], isConcept: true },
 ];
 export const experience = {
   role: 'Digital Technology Support Intern — Plant Team',

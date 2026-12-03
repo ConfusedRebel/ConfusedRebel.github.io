@@ -7,6 +7,7 @@ import { techIcons } from '../src/components/tech-icons.ts';
 
 const genericIcons = new Set([
   'SQL',
+  'NoSQL',
   'REST APIs',
   'Windows',
   'BSD',
@@ -37,9 +38,9 @@ test('both languages cover the same interface and portfolio content', () => {
   assert.equal(new Set(translations.en.projects.map(p => p.id)).size, translations.en.projects.length);
   assert.equal(translations.en.education.completionPercent, 74);
   assert.equal(translations.es.education.completionPercent, 74);
-  assert.equal(translations.en.skills.length, 4);
-  assert.equal(translations.es.skills.length, 4);
-  for (let i = 0; i < 4; i++) {
+  assert.equal(translations.en.skills.length, 6);
+  assert.equal(translations.es.skills.length, 6);
+  for (let i = 0; i < 6; i++) {
     assert.equal(translations.en.skills[i].items.length, translations.es.skills[i].items.length);
   }
   for (const copy of Object.values(translations)) {
@@ -54,7 +55,7 @@ test('both languages cover the same interface and portfolio content', () => {
 
 test('every named technology has an icon or a deliberate generic symbol', () => {
   for (const copy of Object.values(translations)) {
-    const technologies = new Set([...copy.skills.slice(0, 3).flatMap(s => s.items), ...copy.projects.flatMap(p => p.technologies)]);
+    const technologies = new Set([...copy.skills.slice(0, 5).flatMap(s => s.items), ...copy.projects.flatMap(p => p.technologies)]);
     for (const name of technologies) assert.ok(techIcons[name] || genericIcons.has(name), name);
   }
 });

@@ -167,13 +167,16 @@ export function ProjectCard({
   useEffect(() => {
     const element = dialog.current;
     if (!open || !element) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     if (!element.open) element.showModal();
     document.body.style.overflow = 'hidden';
     return () => {
       if (element.open) element.close();
       document.body.style.overflow = previousOverflow;
-      triggerRef.current?.focus();
+      if (previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 
