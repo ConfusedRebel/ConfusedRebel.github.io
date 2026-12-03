@@ -1,7 +1,101 @@
 import type { ReactNode } from 'react';
 
 function Scene({ children, name, className = '' }: { children: ReactNode; name: string; className?: string }) {
-  return <svg className={`landscape ${className}`} viewBox="0 0 1440 480" fill="none" aria-hidden="true" focusable="false" data-landscape={name} preserveAspectRatio="xMidYMax slice">{children}</svg>;
+  return <svg className={`landscape ${className}`} viewBox="0 0 1440 480" fill="none" aria-hidden="true" focusable="false" data-landscape={name} preserveAspectRatio="xMidYMax meet">{children}</svg>;
+}
+
+const SKY_SEEDS: Record<string, number> = {
+  home: 1,
+  about: 2,
+  skills: 3,
+  projects: 4,
+  experience: 5,
+  contact: 6,
+};
+
+function seededUnit(seed: number, index: number): number {
+  const value = Math.sin(seed * 127.1 + index * 311.7) * 43758.5453123;
+  return value - Math.floor(value);
+}
+
+function Cloud({ x, y, scale = 1, soft = false, drift = 1 }: { x: number; y: number; scale?: number; soft?: boolean; drift?: 1 | 2 }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`} fill={soft ? 'var(--sky-cloud-soft)' : 'var(--sky-cloud)'}>
+      <g className={`sky-cloud sky-cloud-drift-${drift}`}>
+        <rect x="-74" y="-8" width="148" height="30" rx="15" />
+        <circle cx="-34" cy="-10" r="24" />
+        <circle cx="4" cy="-18" r="30" />
+        <circle cx="42" cy="-8" r="20" />
+      </g>
+    </g>
+  );
+}
+
+export function SkyBackdrop({ variant }: { variant: string }) {
+  const seed = SKY_SEEDS[variant] ?? 1;
+  const shift = (seed - 1) * 48;
+
+  const clouds: { x: number; y: number; scale: number; soft?: boolean; drift: 1 | 2 }[] = [
+    { x: (170 + shift * 1.1) % 1320 + 60, y: 78 + (seed % 3) * 14, scale: 0.95, drift: 1 },
+    { x: (540 + shift * 1.4) % 1320 + 60, y: 122 + ((seed + 1) % 3) * 12, scale: 0.72, soft: true, drift: 2 },
+    { x: (920 + shift * 0.9) % 1320 + 60, y: 70 + ((seed + 2) % 3) * 16, scale: 1.08, drift: 1 },
+    { x: (1240 + shift * 1.3) % 1320 + 60, y: 146 + (seed % 2) * 18, scale: 0.78, soft: true, drift: 2 },
+    { x: (350 + shift * 0.7) % 1320 + 60, y: 184 + ((seed + 1) % 2) * 14, scale: 0.62, soft: true, drift: 1 },
+  ];
+
+  const stars = Array.from({ length: 38 }, (_, i) => {
+    const x = Number((seededUnit(seed, i * 3 + 1) * 1400 + 20).toFixed(1));
+    const y = Number((seededUnit(seed, i * 3 + 2) * 280 + 18).toFixed(1));
+    const r = Number((0.95 + seededUnit(seed, i * 3 + 3) * 1.35).toFixed(2));
+    const warm = i % 7 === 0;
+    const twinkle = i % 3 === 0 ? (i % 2 === 0 ? 1 : 2) : 0;
+    return { x, y, r, warm, twinkle };
+  });
+
+  const sparkles = Array.from({ length: 4 }, (_, i) => {
+    const x = Number((seededUnit(seed + 11, i * 2 + 1) * 1320 + 60).toFixed(1));
+    const y = Number((seededUnit(seed + 11, i * 2 + 2) * 210 + 28).toFixed(1));
+    const s = Number((3.4 + (i % 2) * 1.4).toFixed(1));
+    return { x, y, s };
+  });
+
+  return (
+    <svg
+      className="sky-backdrop"
+      viewBox="0 0 1440 420"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      preserveAspectRatio="xMidYMin slice"
+    >
+      <g className="sky-clouds">
+        {clouds.map((cloud, idx) => (
+          <Cloud key={idx} {...cloud} />
+        ))}
+      </g>
+      <g className="sky-stars">
+        {stars.map((star, idx) => (
+          <circle
+            key={idx}
+            cx={star.x}
+            cy={star.y}
+            r={star.r}
+            fill={star.warm ? 'var(--sky-star-warm)' : 'var(--sky-star)'}
+            className={star.twinkle ? `sky-star-twinkle-${star.twinkle}` : undefined}
+            opacity={star.twinkle ? undefined : 0.65}
+          />
+        ))}
+        {sparkles.map((sp, idx) => (
+          <path
+            key={`sp-${idx}`}
+            d={`M${sp.x} ${sp.y - sp.s}L${sp.x + sp.s * 0.24} ${sp.y - sp.s * 0.24}L${sp.x + sp.s} ${sp.y}L${sp.x + sp.s * 0.24} ${sp.y + sp.s * 0.24}L${sp.x} ${sp.y + sp.s}L${sp.x - sp.s * 0.24} ${sp.y + sp.s * 0.24}L${sp.x - sp.s} ${sp.y}L${sp.x - sp.s * 0.24} ${sp.y - sp.s * 0.24}Z`}
+            fill="var(--sky-star-warm)"
+            className={`sky-star-twinkle-${(idx % 2) + 1}`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
 }
 function Tree({ x, y, size = 1, color = 'var(--forest-mid)' }: { x: number; y: number; size?: number; color?: string }) {
   return <g transform={`translate(${x} ${y}) scale(${size})`}><path d="M-2 0H2V-51H-2Z" fill={color}/><path d="M0-100C-10-100-17-87-16-76C-32-71-32-45-18-39C-26-19-10-12 0-19C13-9 29-22 21-37C37-47 29-72 16-75C17-88 10-100 0-100Z" fill={color}/><path d="M0-71V-25M0-48L-10-58M0-38L11-51" stroke="var(--tree-line)" strokeWidth="1.3"/></g>;

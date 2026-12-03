@@ -416,7 +416,7 @@ const es: typeof en = {
     ],
   },
   education: { ...education, degree: 'Ingeniería Informática', dates: 'Ene 2022 — Dic 2027 (estimado)', status: '36/49 materias aprobadas (74%).', description: 'Formación en desarrollo de software, arquitectura de sistemas, sistemas operativos, algoritmos, redes y fundamentos de seguridad informática.' },
-  sections: sections.map((s, i) => ({ ...s, label: ['Introducción', 'Sobre mí', 'Proyectos', 'Tecnologías', 'Experiencia', 'Contacto'][i] })),
+  sections: sections.map((s, i) => ({ ...s, label: ['Introducción', 'Sobre mí', 'Tecnologías', 'Proyectos', 'Experiencia', 'Contacto'][i] })),
   ui: {
     skip: 'Saltar al contenido', back: 'CR — Volver al inicio', primaryNavigation: 'Navegación principal', mobileNavigation: 'Navegación móvil', sectionNavigation: 'Progreso por secciones', language: 'Idioma del sitio',
     dark: 'Modo oscuro', light: 'Modo claro', switchDark: 'Cambiar a modo oscuro', switchLight: 'Cambiar a modo claro',

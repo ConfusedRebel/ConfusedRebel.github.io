@@ -23,6 +23,7 @@ import {
   MendozaLandscape,
   MisionesLandscape,
   PampaLandscape,
+  SkyBackdrop,
 } from './components/Landscapes';
 
 function SectionHeading({
@@ -59,6 +60,7 @@ function Section({
     <section id={id} className={`portfolio-section ${className}`} aria-label={current?.label}>
       <div className="section-body">{children}</div>
       <div className="section-horizon" aria-hidden="true">
+        <SkyBackdrop variant={id} />
         {landscape}
       </div>
     </section>
@@ -384,6 +386,13 @@ function Portfolio({
           </div>
         </Section>
 
+        <Section id="skills" className="skills-section" landscape={<MendozaLandscape />}>
+          <div className="container">
+            <SectionHeading title={ui.skills} description={ui.skillsDescription} />
+            <SkillTree onOpenProject={openProject} />
+          </div>
+        </Section>
+
         <Section id="projects" className="projects-section" landscape={<ChubutLandscape />}>
           <div className="container">
             <div className="projects-header-row">
@@ -438,13 +447,6 @@ function Portfolio({
                 );
               })}
             </div>
-          </div>
-        </Section>
-
-        <Section id="skills" className="skills-section" landscape={<MendozaLandscape />}>
-          <div className="container">
-            <SectionHeading title={ui.skills} description={ui.skillsDescription} />
-            <SkillTree onOpenProject={openProject} />
           </div>
         </Section>
 

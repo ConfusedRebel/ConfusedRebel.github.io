@@ -46,7 +46,7 @@ test('both languages cover the same interface and portfolio content', () => {
   for (const copy of Object.values(translations)) {
     assert.equal(copy.projects.length, 7);
     assert.equal(copy.summaries.length, 7);
-    assert.deepEqual(copy.sections.map(s => s.id), ['home', 'about', 'projects', 'skills', 'experience', 'contact']);
+    assert.deepEqual(copy.sections.map(s => s.id), ['home', 'about', 'skills', 'projects', 'experience', 'contact']);
     assert.ok(Object.values(copy.ui).every(value => value.trim()));
     for (const summary of copy.summaries) assert.equal(summary.match(/[.!?](?:\s|$)/g)?.length, 2, summary);
   }

@@ -1,7 +1,7 @@
 import type { SkillLeaf, SkillRole, SkillTreeBranch } from './data.ts';
 
-export const GRAPH_WIDTH = 1040;
-export const GRAPH_HEIGHT = 860;
+export const GRAPH_WIDTH = 880;
+export const GRAPH_HEIGHT = 880;
 export const GRAPH_CX = GRAPH_WIDTH / 2;
 export const GRAPH_CY = GRAPH_HEIGHT / 2;
 export const GRAPH_GROUP_RADIUS = 152;

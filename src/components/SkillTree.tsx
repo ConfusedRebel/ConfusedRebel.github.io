@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { portfolioTechnologies, type ProjectId, type SkillRole, type SkillTreeBranch } from '../data';
 import {
   buildSkillGraphLayout,
@@ -10,7 +10,6 @@ import {
   GRAPH_GROUP_RADIUS,
   GRAPH_TECH_RADIUS,
   normalizeSkillQuery,
-  otherProjectsForSelection,
   projectNodesInGraph,
   projectsForTechnology,
   type GraphBranchNode,
@@ -54,8 +53,8 @@ type ObstacleRect = {
   bottom: number;
 };
 
-const WINDOW_DEFAULT_WIDTH = 330;
-const WINDOW_DEFAULT_HEIGHT = 420;
+const WINDOW_DEFAULT_WIDTH = 280;
+const WINDOW_DEFAULT_HEIGHT = 210;
 const WINDOW_MARGIN = 18;
 
 function prefersReducedMotion(): boolean {
@@ -68,6 +67,8 @@ function pushOutOfRect(
   rect: ObstacleRect,
   pad: number,
   buffer: number,
+  graphCx: number,
+  graphCy: number,
 ): { fx: number; fy: number } {
   const left = rect.left - pad;
   const right = rect.right + pad;
@@ -78,16 +79,45 @@ function pushOutOfRect(
   const insideY = y >= top && y <= bottom;
 
   if (insideX && insideY) {
+    const rectCx = (left + right) / 2;
+    const rectCy = (top + bottom) / 2;
+    const halfW = (right - left) / 2;
+    const halfH = (bottom - top) / 2;
     const dLeft = x - left;
     const dRight = right - x;
     const dTop = y - top;
     const dBottom = bottom - y;
     const min = Math.min(dLeft, dRight, dTop, dBottom);
-    const push = 0.42;
-    if (min === dLeft) return { fx: -(dLeft + 8) * push, fy: 0 };
-    if (min === dRight) return { fx: (dRight + 8) * push, fy: 0 };
-    if (min === dTop) return { fx: 0, fy: -(dTop + 8) * push };
-    return { fx: 0, fy: (dBottom + 8) * push };
+
+    // Smooth radial escape vector blended with nearest edge normal so nodes glide cleanly out
+    let nx = 0;
+    let ny = 0;
+    let penetration = min + 10;
+    if (min === dLeft) nx = -1;
+    else if (min === dRight) nx = 1;
+    else if (min === dTop) ny = -1;
+    else ny = 1;
+
+    const rdx = x - rectCx;
+    const rdy = y - rectCy;
+    const rDist = Math.hypot(rdx, rdy);
+    if (rDist > 0.001) {
+      nx = nx * 0.72 + (rdx / rDist) * 0.28;
+      ny = ny * 0.72 + (rdy / rDist) * 0.28;
+    }
+
+    // Bias gently toward graph center so nodes don't get pinned against the outer circular wall
+    const toCenterX = graphCx - x;
+    const toCenterY = graphCy - y;
+    const toCenterDist = Math.hypot(toCenterX, toCenterY);
+    if (toCenterDist > 0.001 && Math.abs(x - rectCx) > halfW * 0.35 && Math.abs(y - rectCy) > halfH * 0.35) {
+      nx += (toCenterX / toCenterDist) * 0.16;
+      ny += (toCenterY / toCenterDist) * 0.16;
+    }
+
+    const norm = Math.hypot(nx, ny) || 1;
+    const push = Math.min(penetration * 0.24, 11);
+    return { fx: (nx / norm) * push, fy: (ny / norm) * push };
   }
 
   const clampedX = Math.max(left, Math.min(right, x));
@@ -97,7 +127,9 @@ function pushOutOfRect(
   const dist = Math.hypot(dx, dy);
 
   if (dist > 0.001 && dist < buffer) {
-    const strength = (1 - dist / buffer) * 3.8;
+    // Quadratic falloff for a buttery-smooth magnetic cushion around the card
+    const t = 1 - dist / buffer;
+    const strength = t * t * 4.4;
     return { fx: (dx / dist) * strength, fy: (dy / dist) * strength };
   }
 
@@ -107,6 +139,7 @@ function pushOutOfRect(
 function useReactiveGraphLayout(
   baseLayout: SkillGraphLayout,
   obstacle: ObstacleRect | null,
+  activeProjectNodeNames: ReadonlySet<string>,
   hoveredLeafName: string | null,
   isDraggingWindow: boolean,
 ): SkillGraphLayout {
@@ -117,6 +150,7 @@ function useReactiveGraphLayout(
 
   useEffect(() => {
     const particles = particlesRef.current;
+    const hasActiveProject = activeProjectNodeNames.size > 0;
 
     const syncParticle = (
       key: string,
@@ -140,7 +174,18 @@ function useReactiveGraphLayout(
       syncParticle(`b:${branch.id}`, 'branch', branch.x, branch.y, 44);
     }
     for (const leaf of baseLayout.leaves) {
-      syncParticle(`l:${leaf.name}`, 'leaf', leaf.x, leaf.y, 26);
+      // When a project is active, gently pull its constellation nodes slightly inward
+      // and let background nodes breathe slightly outward for clear visual hierarchy.
+      let targetX = leaf.x;
+      let targetY = leaf.y;
+      if (hasActiveProject) {
+        const dx = leaf.x - baseLayout.cx;
+        const dy = leaf.y - baseLayout.cy;
+        const scale = activeProjectNodeNames.has(leaf.name) ? 0.91 : 1.045;
+        targetX = baseLayout.cx + dx * scale;
+        targetY = baseLayout.cy + dy * scale;
+      }
+      syncParticle(`l:${leaf.name}`, 'leaf', targetX, targetY, 28);
     }
 
     const activeKeys = new Set<string>([
@@ -152,13 +197,21 @@ function useReactiveGraphLayout(
       if (!activeKeys.has(key)) particles.delete(key);
     }
 
-    // Gentle leftward ripple impulse when the floating window first enters from the right
+    // Soft radial wave impulse away from the floating card when it first enters
     const hasObstacle = Boolean(obstacle);
-    if (hasObstacle && !prevHadObstacleRef.current && !prefersReducedMotion()) {
+    if (hasObstacle && obstacle && !prevHadObstacleRef.current && !prefersReducedMotion()) {
+      const obsCx = (obstacle.left + obstacle.right) / 2;
+      const obsCy = (obstacle.top + obstacle.bottom) / 2;
       for (const p of particles.values()) {
         if (p.kind === 'center') continue;
-        const rightWeight = Math.max(0, (p.x - baseLayout.cx * 0.65) / (baseLayout.width * 0.65));
-        p.vx -= rightWeight * 10;
+        const dx = p.x - obsCx;
+        const dy = p.y - obsCy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.01 && dist < 340) {
+          const wave = Math.pow(1 - dist / 340, 1.6) * 6.5;
+          p.vx += (dx / dist) * wave;
+          p.vy += (dy / dist) * wave;
+        }
       }
     }
     prevHadObstacleRef.current = hasObstacle;
@@ -193,9 +246,10 @@ function useReactiveGraphLayout(
     }
 
     const list = Array.from(particles.values());
-    const stiffness = 0.085;
-    const damping = 0.76;
-    const margin = 26;
+    const stiffness = 0.072;
+    const damping = 0.82;
+    const margin = 30;
+    const maxSpeed = 14;
 
     const step = () => {
       let maxMotion = 0;
@@ -203,12 +257,20 @@ function useReactiveGraphLayout(
 
       // 1. Home spring + floating window obstacle repulsion + hover ripple
       for (const p of list) {
-        const homeK = p.kind === 'center' ? 0.12 : stiffness;
+        const homeK = p.kind === 'center' ? 0.11 : stiffness;
         let fx = (p.homeX - p.x) * homeK;
         let fy = (p.homeY - p.y) * homeK;
 
         if (obstacle) {
-          const rep = pushOutOfRect(p.x, p.y, obstacle, p.pad, p.kind === 'leaf' ? 42 : 34);
+          const rep = pushOutOfRect(
+            p.x,
+            p.y,
+            obstacle,
+            p.pad,
+            p.kind === 'leaf' ? 54 : 42,
+            baseLayout.cx,
+            baseLayout.cy,
+          );
           fx += rep.fx;
           fy += rep.fy;
         }
@@ -218,7 +280,8 @@ function useReactiveGraphLayout(
           const dy = p.y - hoverParticle.y;
           const dist = Math.hypot(dx, dy);
           if (dist > 0.01 && dist < 125) {
-            const strength = (1 - dist / 125) * 1.35;
+            const t = 1 - dist / 125;
+            const strength = t * t * 1.45;
             fx += (dx / dist) * strength;
             fy += (dy / dist) * strength;
           }
@@ -235,22 +298,22 @@ function useReactiveGraphLayout(
           const b = list[j];
           const minDist =
             a.kind === 'center' || b.kind === 'center'
-              ? 108
+              ? 112
               : a.kind === 'branch' && b.kind === 'branch'
-                ? 92
+                ? 94
                 : a.kind === 'branch' || b.kind === 'branch'
-                  ? 64
-                  : 48;
+                  ? 66
+                  : 50;
 
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.hypot(dx, dy);
           if (dist > 0.01 && dist < minDist) {
-            const overlap = (minDist - dist) * 0.22;
+            const overlap = (minDist - dist) * 0.19;
             const nx = dx / dist;
             const ny = dy / dist;
-            const aWeight = a.kind === 'center' ? 0.2 : 0.5;
-            const bWeight = b.kind === 'center' ? 0.2 : 0.5;
+            const aWeight = a.kind === 'center' ? 0.18 : 0.5;
+            const bWeight = b.kind === 'center' ? 0.18 : 0.5;
             a.vx -= nx * overlap * aWeight;
             a.vy -= ny * overlap * aWeight;
             b.vx += nx * overlap * bWeight;
@@ -259,16 +322,34 @@ function useReactiveGraphLayout(
         }
       }
 
-      // 3. Integrate & clamp cleanly inside the canvas
+      // 3. Clamp speed, integrate & keep cleanly inside the circular canvas
+      const maxR = Math.min(baseLayout.width, baseLayout.height) / 2 - margin;
       for (const p of list) {
-        p.x = Math.max(margin, Math.min(baseLayout.width - margin, p.x + p.vx));
-        p.y = Math.max(margin, Math.min(baseLayout.height - margin, p.y + p.vy));
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed > maxSpeed) {
+          p.vx = (p.vx / speed) * maxSpeed;
+          p.vy = (p.vy / speed) * maxSpeed;
+        }
+        const nextX = p.x + p.vx;
+        const nextY = p.y + p.vy;
+        const dxC = nextX - baseLayout.cx;
+        const dyC = nextY - baseLayout.cy;
+        const distC = Math.hypot(dxC, dyC);
+        if (distC > maxR && distC > 0.001) {
+          p.x = baseLayout.cx + (dxC / distC) * maxR;
+          p.y = baseLayout.cy + (dyC / distC) * maxR;
+          p.vx *= 0.5;
+          p.vy *= 0.5;
+        } else {
+          p.x = nextX;
+          p.y = nextY;
+        }
         maxMotion = Math.max(maxMotion, Math.abs(p.vx), Math.abs(p.vy));
       }
 
       setLive(buildSnapshot());
 
-      if (maxMotion > 0.08 || isDraggingWindow) {
+      if (maxMotion > 0.05 || isDraggingWindow) {
         rafRef.current = window.requestAnimationFrame(step);
       } else {
         rafRef.current = null;
@@ -284,7 +365,7 @@ function useReactiveGraphLayout(
         rafRef.current = null;
       }
     };
-  }, [baseLayout, obstacle, hoveredLeafName, isDraggingWindow]);
+  }, [baseLayout, obstacle, activeProjectNodeNames, hoveredLeafName, isDraggingWindow]);
 
   return live;
 }
@@ -294,7 +375,7 @@ export function SkillTree({
 }: {
   onOpenProject: (id: ProjectId) => void;
 }) {
-  const { skillTree, technicalFoundations, skillDescriptions, projects, summariesById, ui } = useCopy();
+  const { skillTree, technicalFoundations, skillDescriptions, projects, ui } = useCopy();
   const [role, setRole] = useState<SkillRole>('all');
   const [query, setQuery] = useState('');
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
@@ -325,26 +406,41 @@ export function SkillTree({
     [activeProjectId, projects],
   );
 
+  const baseActiveProjectNodes = useMemo(
+    () => (activeProject ? projectNodesInGraph(activeProject.technologies, baseLayout.leaves) : []),
+    [activeProject, baseLayout.leaves],
+  );
+
+  const baseActiveProjectNodeNames = useMemo(
+    () => new Set(baseActiveProjectNodes.map(node => node.name)),
+    [baseActiveProjectNodes],
+  );
+
   const [windowPos, setWindowPos] = useState<{ x: number; y: number }>(() => ({
-    x: baseLayout.width - WINDOW_DEFAULT_WIDTH - WINDOW_MARGIN,
-    y: 28,
+    x: baseLayout.width - WINDOW_DEFAULT_WIDTH - 24,
+    y: Math.round((baseLayout.height - WINDOW_DEFAULT_HEIGHT) / 2),
   }));
   const [windowSize, setWindowSize] = useState<{ w: number; h: number }>({
     w: WINDOW_DEFAULT_WIDTH,
     h: WINDOW_DEFAULT_HEIGHT,
   });
 
-  // Reset floating window to right side whenever opening fresh from closed
+  // Place the floating project card on the side opposite the active project's nodes so it doesn't cover them
   const prevActiveProjectRef = useRef<ProjectId | null>(null);
   useEffect(() => {
-    if (activeProjectId && !prevActiveProjectRef.current) {
+    if (activeProjectId && prevActiveProjectRef.current !== activeProjectId) {
+      const avgX =
+        baseActiveProjectNodes.length > 0
+          ? baseActiveProjectNodes.reduce((sum, node) => sum + node.x, 0) / baseActiveProjectNodes.length
+          : baseLayout.cx;
+      const openOnLeft = avgX > baseLayout.cx + 24;
       setWindowPos({
-        x: baseLayout.width - WINDOW_DEFAULT_WIDTH - WINDOW_MARGIN,
-        y: 28,
+        x: openOnLeft ? 28 : baseLayout.width - windowSize.w - 28,
+        y: Math.round((baseLayout.height - windowSize.h) / 2),
       });
     }
     prevActiveProjectRef.current = activeProjectId;
-  }, [activeProjectId, baseLayout.width]);
+  }, [activeProjectId, baseActiveProjectNodes, baseLayout.cx, baseLayout.width, baseLayout.height, windowSize.w, windowSize.h]);
 
   // Measure actual rendered window size in SVG coordinates so obstacle matches the visible card
   useEffect(() => {
@@ -388,6 +484,7 @@ export function SkillTree({
   const layout = useReactiveGraphLayout(
     baseLayout,
     obstacle,
+    baseActiveProjectNodeNames,
     hoveredLeaf?.name ?? null,
     isDraggingWindow,
   );
@@ -479,11 +576,6 @@ export function SkillTree({
     return edges;
   }, [portfolioNodes]);
 
-  const otherProjects = useMemo(
-    () => (activeProject ? otherProjectsForSelection(activeProject.id, projects, selectedTech) : []),
-    [activeProject, projects, selectedTech],
-  );
-
   const perimeterEdges = useMemo(() => {
     if (activeProjectNodes.length < 2) return [];
     const edges: { from: GraphLeafNode; to: GraphLeafNode }[] = [];
@@ -515,19 +607,6 @@ export function SkillTree({
     setFocusedBranchId(null);
     setSelectedTech(leaf.name);
     setActiveProjectId(related[0].id);
-  }
-
-  function handleSelectOtherProject(projectId: ProjectId) {
-    setFocusedBranchId(null);
-    setActiveProjectId(projectId);
-    const nextProject = projects.find(p => p.id === projectId);
-    if (
-      selectedTech &&
-      nextProject &&
-      !nextProject.technologies.some(t => normalizeSkillQuery(t) === normalizeSkillQuery(selectedTech))
-    ) {
-      setSelectedTech(null);
-    }
   }
 
   function handleRoleSelect(nextRole: SkillRole) {
@@ -609,27 +688,55 @@ export function SkillTree({
       }`
     : '';
 
+  const leftFoundationCount = Math.ceil(filteredFoundations.length / 2);
+  const leftFoundations = filteredFoundations.slice(0, leftFoundationCount);
+  const rightFoundations = filteredFoundations.slice(leftFoundationCount);
+
+  const renderRolePills = (curved: boolean) => {
+    const anglesDeg = [-132, -111, -90, -69, -48];
+    const radiusPct = 55.5;
+    return (
+      <div
+        className={`filter-chips skill-arc-pills${curved ? ' is-curved' : ''}`}
+        role="group"
+        aria-label={ui.skillsRoleFilterLabel}
+      >
+        {roleOptions.map((option, idx) => {
+          const selected = role === option.id;
+          const angleDeg = anglesDeg[idx] ?? -90;
+          const angleRad = (angleDeg * Math.PI) / 180;
+          const leftPct = Number((50 + Math.cos(angleRad) * radiusPct).toFixed(2));
+          const topPct = Number((50 + Math.sin(angleRad) * radiusPct).toFixed(2));
+          const tiltDeg = Number(((angleDeg + 90) * 0.82).toFixed(1));
+          return (
+            <button
+              key={option.id}
+              type="button"
+              className={`filter-chip skill-arc-pill${selected ? ' is-selected' : ''}`}
+              style={
+                curved
+                  ? ({
+                      '--pill-left': `${leftPct}%`,
+                      '--pill-top': `${topPct}%`,
+                      '--arc-tilt': `${tiltDeg}deg`,
+                    } as CSSProperties)
+                  : undefined
+              }
+              aria-pressed={selected}
+              onClick={() => handleRoleSelect(option.id)}
+            >
+              {selected && <MaterialSymbol name="check" size={16} />}
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="skill-tree">
       <div className="skill-tree-controls">
-        <div className="filter-chips" role="group" aria-label={ui.skillsRoleFilterLabel}>
-          {roleOptions.map(option => {
-            const selected = role === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                className={`filter-chip${selected ? ' is-selected' : ''}`}
-                aria-pressed={selected}
-                onClick={() => handleRoleSelect(option.id)}
-              >
-                {selected && <MaterialSymbol name="check" size={16} />}
-                <span>{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
         <div className="skill-search-row">
           <div className="skill-search">
             <MaterialSymbol name="search" size={18} className="skill-search-icon" />
@@ -656,29 +763,52 @@ export function SkillTree({
             {visibleCount} / {totalCount}
           </span>
         </div>
+
+        <p className="skill-tree-hint">
+          <span className="skill-linked-dot" aria-hidden="true" />
+          <span>{ui.skillsProjectHint}</span>
+        </p>
       </div>
 
-      <p className="skill-tree-hint">
-        <span className="skill-linked-dot" aria-hidden="true" />
-        <span>{ui.skillsProjectHint}</span>
-      </p>
-
       {visibleCount === 0 ? (
-        <div className="skill-tree-empty" role="status">
-          <MaterialSymbol name="search_off" size={28} />
-          <h3>{ui.skillsEmptyTitle}</h3>
-          <p>{ui.skillsEmptyBody}</p>
-          <button type="button" className="button button-secondary" onClick={resetFilters}>
-            <span>{ui.skillsResetFilters}</span>
-          </button>
+        <div className="skill-circle-cluster">
+          {renderRolePills(false)}
+          <div className="skill-tree-empty" role="status">
+            <MaterialSymbol name="search_off" size={28} />
+            <h3>{ui.skillsEmptyTitle}</h3>
+            <p>{ui.skillsEmptyBody}</p>
+            <button type="button" className="button button-secondary" onClick={resetFilters}>
+              <span>{ui.skillsResetFilters}</span>
+            </button>
+          </div>
         </div>
       ) : (
-        <>
-          {graphVisibleCount > 0 && (
-            <div className="skill-graph-card">
-          <div className="skill-graph-viewport">
-            <div
-              ref={stageRef}
+        <div className={`skill-circle-layout${graphVisibleCount === 0 ? ' is-foundations-only' : ''}`}>
+          {graphVisibleCount > 0 && leftFoundations.length > 0 && (
+            <aside className="skill-foundations-side is-left" aria-label={ui.skillsFoundationsTitle}>
+              <span className="skill-foundations-side-label">{ui.skillsFoundationsTitle}</span>
+              <ul className="skill-foundations-side-list">
+                {leftFoundations.map(item => (
+                  <li key={item.name} className="skill-foundation-pill" title={skillDescriptions[item.name]}>
+                    <span className="skill-foundation-symbol" aria-hidden="true">
+                      <TechSymbol name={item.name} />
+                    </span>
+                    <span>{item.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+
+          <div className="skill-circle-cluster">
+            {graphVisibleCount === 0 && renderRolePills(false)}
+
+            {graphVisibleCount > 0 && (
+              <div className="skill-graph-viewport">
+                <div className={`skill-graph-card${activeProject ? ' has-active-project' : ''}`}>
+                  {renderRolePills(true)}
+                  <div
+                    ref={stageRef}
               className={`skill-graph-stage${activeProject ? ' has-active-project' : ''}${
                 isDraggingWindow ? ' is-dragging-window' : ''
               }`}
@@ -1039,23 +1169,7 @@ export function SkillTree({
                     <div className="skill-project-active-body">
                       <div className="skill-project-active-copy">
                         <h3>{activeProject.title}</h3>
-                        <p>{summariesById[activeProject.id] ?? activeProject.description}</p>
-                        <div className="skill-project-tech-pills">
-                          {activeProject.technologies.map(tech => {
-                            const inGraph = activeProjectNodeNames.has(tech);
-                            const isPicked = selectedTech === tech;
-                            return (
-                              <span
-                                key={tech}
-                                className={`skill-project-tech-pill${inGraph ? ' is-connected' : ''}${
-                                  isPicked ? ' is-picked' : ''
-                                }`}
-                              >
-                                {tech}
-                              </span>
-                            );
-                          })}
-                        </div>
+                        <p>{activeProject.description}</p>
                       </div>
                       <button
                         type="button"
@@ -1067,51 +1181,45 @@ export function SkillTree({
                       </button>
                     </div>
                   </div>
-
-                  <div className="skill-other-projects">
-                    <h4>{ui.skillsOtherProjects}</h4>
-                    <ul className="skill-other-projects-list">
-                      {otherProjects.map(({ project, sharesSelectedTech }) => (
-                        <li key={project.id}>
-                          <button
-                            type="button"
-                            className={`skill-other-project-btn${sharesSelectedTech ? ' is-shared' : ''}`}
-                            onClick={() => handleSelectOtherProject(project.id)}
-                          >
-                            <span className="skill-other-project-name">{project.title}</span>
-                            {sharesSelectedTech && selectedTech && (
-                              <span className="skill-other-project-tag">
-                                {ui.skillsAlsoUses} {selectedTech}
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 </div>
               )}
             </div>
-          </div>
+              </div>
             </div>
           )}
 
-          {filteredFoundations.length > 0 && (
-            <section className="skill-foundations" aria-label={ui.skillsFoundationsTitle}>
-              <div className="skill-foundations-head">
-                <div className="skill-foundations-title-row">
-                  <span className="skill-foundations-icon" aria-hidden="true">
-                    <MaterialSymbol name="hub" size={18} filled />
-                  </span>
-                  <div>
-                    <h3>{ui.skillsFoundationsTitle}</h3>
-                    <p>{ui.skillsFoundationsSubtitle}</p>
+            {graphVisibleCount === 0 && filteredFoundations.length > 0 && (
+              <section className="skill-foundations" aria-label={ui.skillsFoundationsTitle}>
+                <div className="skill-foundations-head">
+                  <div className="skill-foundations-title-row">
+                    <span className="skill-foundations-icon" aria-hidden="true">
+                      <MaterialSymbol name="hub" size={18} filled />
+                    </span>
+                    <div>
+                      <h3>{ui.skillsFoundationsTitle}</h3>
+                      <p>{ui.skillsFoundationsSubtitle}</p>
+                    </div>
                   </div>
+                  <span className="skill-count-pill">{filteredFoundations.length}</span>
                 </div>
-                <span className="skill-count-pill">{filteredFoundations.length}</span>
-              </div>
-              <ul className="skill-foundations-list">
-                {filteredFoundations.map(item => (
+                <ul className="skill-foundations-list">
+                  {filteredFoundations.map(item => (
+                    <li key={item.name} className="skill-foundation-pill" title={skillDescriptions[item.name]}>
+                      <span className="skill-foundation-symbol" aria-hidden="true">
+                        <TechSymbol name={item.name} />
+                      </span>
+                      <span>{item.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          {graphVisibleCount > 0 && rightFoundations.length > 0 && (
+            <aside className="skill-foundations-side is-right" aria-label={ui.skillsFoundationsTitle}>
+              <ul className="skill-foundations-side-list">
+                {rightFoundations.map(item => (
                   <li key={item.name} className="skill-foundation-pill" title={skillDescriptions[item.name]}>
                     <span className="skill-foundation-symbol" aria-hidden="true">
                       <TechSymbol name={item.name} />
@@ -1120,9 +1228,9 @@ export function SkillTree({
                   </li>
                 ))}
               </ul>
-            </section>
+            </aside>
           )}
-        </>
+        </div>
       )}
     </div>
   );

@@ -18,8 +18,8 @@ export const profile = {
 export const sections = [
   { id: 'home', label: 'Introduction', region: 'Misiones' },
   { id: 'about', label: 'About', region: 'Esteros del Iberá' },
-  { id: 'projects', label: 'Projects', region: 'Punta Pirámide' },
   { id: 'skills', label: 'Skills', region: 'Mendoza' },
+  { id: 'projects', label: 'Projects', region: 'Punta Pirámide' },
   { id: 'experience', label: 'Experience', region: 'La Pampa' },
   { id: 'contact', label: 'Contact', region: 'El Chaltén' },
 ];
